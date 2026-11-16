@@ -1,9 +1,7 @@
 package application;
 
-import application.*;
 import application.port.UserRepository;
 import domain.User;
-import application.LeaderboardEntry;
 
 import java.util.*;
 

@@ -1,6 +1,9 @@
 package application;
 
 import application.port.*;
+import application.port.QuestionRepository;
+import application.port.QuizRepository;
+import application.port.UserRepository;
 
 import java.util.List;
 import java.util.Set;
