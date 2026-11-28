@@ -1,9 +1,9 @@
 package best_quizbot.main;
 
 import best_quizbot.application.*;
-import best_quizbot.infrastructure.HardcodedQuestionRepository;
-import best_quizbot.infrastructure.HardcodedQuizRepository;
-import best_quizbot.infrastructure.HardcodedUserRepository;
+import best_quizbot.infrastructure.hardcoded.HardcodedQuestionRepository;
+import best_quizbot.infrastructure.hardcoded.HardcodedQuizRepository;
+import best_quizbot.infrastructure.hardcoded.HardcodedUserRepository;
 import best_quizbot.domain.User;
 
 import java.io.PrintStream;

@@ -6,9 +6,9 @@ import best_quizbot.application.port.UserRepository;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.User;
 
-import best_quizbot.infrastructure.HardcodedQuestionRepository;
-import best_quizbot.infrastructure.HardcodedQuizRepository;
-import best_quizbot.infrastructure.HardcodedUserRepository;
+import best_quizbot.infrastructure.hardcoded.HardcodedQuestionRepository;
+import best_quizbot.infrastructure.hardcoded.HardcodedQuizRepository;
+import best_quizbot.infrastructure.hardcoded.HardcodedUserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
