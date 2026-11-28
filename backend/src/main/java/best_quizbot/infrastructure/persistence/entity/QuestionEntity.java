@@ -14,7 +14,7 @@ public class QuestionEntity {
     // бд сама генерирует id, поэтому используем стратегию IDENTITY
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
-    private Long id;
+    private Integer id;
 
     ///text text NOT NULL
     @Column(name = "text", nullable = false)
@@ -25,6 +25,7 @@ public class QuestionEntity {
             cascade = CascadeType.ALL,
             orphanRemoval = true
     )
+    @OrderBy("position ASC")
     private List<QuestionAnswersEntity> answers = new ArrayList<>();
 
     /// Required by JPA
@@ -53,11 +54,15 @@ public class QuestionEntity {
         return text;
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
     public List<QuestionAnswersEntity> getAnswers() {
         return List.copyOf(answers);
+    }
+
+    public void setAnswers(List<QuestionAnswersEntity> answers) {
+        this.answers = List.copyOf(answers);
     }
 }
