@@ -1,4 +1,4 @@
-package best_quizbot.infrastructure;
+package best_quizbot.infrastructure.hardcoded;
 
 import best_quizbot.application.port.QuizRepository;
 import best_quizbot.application.QuizSession;
