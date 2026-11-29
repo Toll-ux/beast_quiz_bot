@@ -1,0 +1,89 @@
+package best_quizbot.infrastructure.persistence.entity;
+
+import jakarta.persistence.*;
+import org.hibernate.annotations.Check;
+
+@Entity
+@Table(
+        name = "quiz_session_questions",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "quiz_session_questions_session_position_unique",
+                        columnNames = {"session_id", "position"}
+                )
+        }
+)
+@Check(
+        name = "quiz_session_questions_position_nonnegative",
+        constraints = "position >= 0"
+)
+public class QuizSessionQuestionEntity {
+
+    // PRIMARY KEY (session_id, question_id)
+    @EmbeddedId
+    private QuizSessionQuestionId id;
+
+    // FOREIGN KEY (session_id) REFERENCES quiz_sessions (id)
+    @MapsId("sessionId")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "session_id", nullable = false)
+    private QuizSessionEntity session;
+
+    // FOREIGN KEY (question_id) REFERENCES questions (id)
+    @MapsId("questionId")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "question_id", nullable = false)
+    private QuestionEntity question;
+
+    @Column(name = "position", nullable = false)
+    private Integer position;
+
+    // Required by JPA
+    protected QuizSessionQuestionEntity() {}
+
+    public QuizSessionQuestionEntity(
+            QuizSessionEntity session,
+            QuestionEntity question,
+            Integer position
+    ) {
+        if (session == null)
+            throw new IllegalArgumentException("Quiz session must not be null");
+
+        if (question == null)
+            throw new IllegalArgumentException("Question must not be null");
+
+        if (position == null || position < 0)
+            throw new IllegalArgumentException("Position must be nonnegative");
+
+        this.session = session;
+        this.question = question;
+        this.position = position;
+    }
+
+    // Getters
+
+    public QuizSessionQuestionId getId() {
+        return id;
+    }
+
+    public QuizSessionEntity getSession() {
+        return session;
+    }
+
+    public QuestionEntity getQuestion() {
+        return question;
+    }
+
+    public Integer getPosition() {
+        return position;
+    }
+
+    // Setters
+
+    public void setPosition(Integer position) {
+        if (position == null || position < 0)
+            throw new IllegalArgumentException("Position must be nonnegative");
+
+        this.position = position;
+    }
+}
