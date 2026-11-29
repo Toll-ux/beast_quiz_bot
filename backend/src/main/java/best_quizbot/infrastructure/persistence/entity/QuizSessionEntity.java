@@ -2,16 +2,20 @@ package best_quizbot.infrastructure.persistence.entity;
 
 import best_quizbot.domain.QuizStatus;
 import jakarta.persistence.*;
-import jakarta.persistence.Id;
 import org.hibernate.annotations.Check;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+
+/**
+ * TODO: fix AUTOINCREMENT in  id INTEGER PRIMARY KEY AUTOINCREMENT and change constructor to set passed id
+ */
 @Entity
 @Check(name = "quiz_sessions_status_allowed", constraints = "status IN ('NOT_STARTED', 'IN_PROGRESS', 'FINISHED', 'ABORTED')")
 @Check(name = "quiz_sessions_score_nonnegative", constraints = "score >= 0")
 @Check(name = "quiz_sessions_current_question_nonnegative", constraints = "current_question_position >= 0")
+@Table(name = "quiz_sessions")
 public class QuizSessionEntity {
     // id INTEGER PRIMARY KEY AUTOINCREMENT
     @Id
