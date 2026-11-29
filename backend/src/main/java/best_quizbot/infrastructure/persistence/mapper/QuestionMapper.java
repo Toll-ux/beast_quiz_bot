@@ -72,4 +72,16 @@ public class QuestionMapper {
                 correctAnswerIndexes
         );
     }
+
+    /**
+     * Преобразует список сущностей вопросов в список доменных моделей.
+     *
+     * @param questionEntities список сущностей вопросов
+     * @return список доменных моделей вопросов
+     */
+    public List<Question> toDomainList(List<QuestionEntity> questionEntities) {
+        return questionEntities.stream()
+                .map(this::toDomain)
+                .toList();
+    }
 }
