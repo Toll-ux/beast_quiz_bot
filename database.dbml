@@ -87,7 +87,7 @@ Table question_answers {
 }
 
 Table quiz_sessions {
-    id integer [pk, increment, not null, note: 'Уникальный идентификатор прохождения квиза.']
+    id integer [pk, not null, note: 'Уникальный идентификатор прохождения квиза. Генерируется на уровне application.']
     user_id integer [not null, note: 'Пользователь, проходящий квиз. Может ссылаться как на реального, так и на фейкового пользователя.']
     started_at text [not null, note: 'Время начала сессии в формате ISO-8601. SQLite хранит datetime как текст.']
     finished_at text [note: 'Время завершения или прерывания сессии в формате ISO-8601. NULL пока квиз активен.']
