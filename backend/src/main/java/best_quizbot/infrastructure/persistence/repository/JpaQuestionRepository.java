@@ -22,9 +22,7 @@ public class JpaQuestionRepository implements QuestionRepository {
 
     @Override
     public List<Question> findRandomQuestions(int questionsCount){
-        // TODO: получить случайные вопросы из БД, которые не повторяются в рамках одного квиза.
-        //  Если запрошено больше вопросов, чем есть в БД, то выбросить IllegalArgumentException
-        throw new UnsupportedOperationException("Not implemented yet");
+        return questionMapper.toDomainList(springDataRepo.findQuestionsUnique(questionsCount));
     }
 
 }
