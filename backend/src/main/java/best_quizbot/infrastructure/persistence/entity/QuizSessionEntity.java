@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 @Entity
@@ -39,6 +41,14 @@ public class QuizSessionEntity {
     @Column(name = "current_question_position", nullable=false)
     private Integer current_question_position = 0;
 
+    @OneToMany(
+            mappedBy = "session",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    @OrderBy("position ASC")
+    private List<QuizSessionQuestionEntity> questions = new ArrayList<>();
+
 
 
     // Required by JPA (no-argument constructor)
@@ -56,6 +66,7 @@ public class QuizSessionEntity {
         if (started_at == null)
             throw new IllegalArgumentException("Start datetime must not be null");
 
+        this.id = id;
         this.user = user;
         this.started_at = started_at;
     }
@@ -86,6 +97,12 @@ public class QuizSessionEntity {
         return current_question_position;
     }
 
+    public List<QuizSessionQuestionEntity> getQuestions() {
+        return questions;
+    }
+
+    public QuizStatus getStatus() { return status; }
+
     // Setters
 
     public void setStatus(QuizStatus status) { this.status = status; }
@@ -98,7 +115,12 @@ public class QuizSessionEntity {
         this.current_question_position = current_question_position;
     }
 
+    public void setQuestions(List<QuizSessionQuestionEntity> questions) {
+        this.questions = List.copyOf(questions);
+    }
+
     public void setFinished_at(LocalDateTime finished_at) {
         this.finished_at = finished_at;
     }
+
 }

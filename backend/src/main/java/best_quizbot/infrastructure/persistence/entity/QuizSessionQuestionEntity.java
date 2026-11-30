@@ -3,6 +3,9 @@ package best_quizbot.infrastructure.persistence.entity;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(
         name = "quiz_session_questions",
@@ -38,6 +41,13 @@ public class QuizSessionQuestionEntity {
     @Column(name = "position", nullable = false)
     private Integer position;
 
+    @OneToMany(
+            mappedBy = "session_question",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<AnswerResultEntity> answerResults = new ArrayList<>();
+
     // Required by JPA
     protected QuizSessionQuestionEntity() {}
 
@@ -62,6 +72,10 @@ public class QuizSessionQuestionEntity {
 
     // Getters
 
+    public List<AnswerResultEntity> getAnswerResults() {
+        return List.copyOf(answerResults);
+    }
+
     public QuizSessionQuestionId getId() {
         return id;
     }
@@ -85,5 +99,21 @@ public class QuizSessionQuestionEntity {
             throw new IllegalArgumentException("Position must be nonnegative");
 
         this.position = position;
+    }
+
+    public void addAnswerResult(AnswerResultEntity result) {
+        if (result == null)
+            throw new IllegalArgumentException("Result must not be null");
+
+        if (result.getSession_question() != this)
+            throw new IllegalArgumentException(
+                    "Answer result belongs to another session question"
+            );
+
+        answerResults.add(result);
+    }
+
+    public void removeAnswerResult(AnswerResultEntity result) {
+        answerResults.remove(result);
     }
 }
