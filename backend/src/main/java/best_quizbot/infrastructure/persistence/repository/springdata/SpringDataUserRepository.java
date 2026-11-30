@@ -1,5 +1,17 @@
+
 package best_quizbot.infrastructure.persistence.repository.springdata;
 
-public class SpringDataUserRepository {
-    // put your code there :)
+import best_quizbot.infrastructure.persistence.entity.UserEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface SpringDataUserRepository
+        extends JpaRepository<UserEntity, Long> {
+
+    Optional<UserEntity> findByTelegramId(long telegramId);
+
+    boolean existsByTelegramId(long telegramId);
 }
