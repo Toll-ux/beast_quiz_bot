@@ -22,6 +22,9 @@ public class JpaQuestionRepository implements QuestionRepository {
 
     @Override
     public List<Question> findRandomQuestions(int questionsCount){
+        if (questionsCount <= 0) {
+            throw new IllegalArgumentException("QuestionCount must be positive");
+        }
         return questionMapper.toDomainList(springDataRepo.findQuestionsUnique(questionsCount));
     }
 
