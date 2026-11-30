@@ -48,6 +48,23 @@ public class QuestionEntity {
         return answer;
     }
 
+    public void removeAnswer(QuestionAnswersEntity answer) {
+        if (answer == null || !answers.remove(answer))
+            throw new IllegalArgumentException("Answer does not belong to this question");
+    }
+
+    public void removeAnswerAt(int position) {
+        boolean removed = answers.removeIf(a -> a.getPosition().equals(position));
+        if (!removed) throw new IllegalArgumentException("No answer at position " + position);
+    }
+
+
+    public void setText(String text) {
+        if (text == null || text.isBlank())
+            throw new IllegalArgumentException("Question text must not be blank");
+        this.text = text;
+    }
+
     public String getText() {
         return text;
     }

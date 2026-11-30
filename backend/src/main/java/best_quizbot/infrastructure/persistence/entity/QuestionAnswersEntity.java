@@ -93,4 +93,20 @@ public class QuestionAnswersEntity {
     public boolean isCorrect() {
         return isCorrect;
     }
+
+    public void setPosition(Integer position) {
+        if (position == null || position < 0)
+            throw new IllegalArgumentException("Position must be non-negative");
+        this.position = position;
+    }
+
+    public void setText(String text) {
+        if (text == null || text.isBlank())
+            throw new IllegalArgumentException("Answer text must not be blank");
+        this.text = text;
+    }
+
+    public void setCorrect(boolean correct) {
+        this.isCorrect = correct;
+    }
 }
