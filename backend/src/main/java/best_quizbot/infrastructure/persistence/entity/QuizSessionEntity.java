@@ -7,19 +7,14 @@ import org.hibernate.annotations.Check;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-
-/**
- * TODO: fix AUTOINCREMENT in  id INTEGER PRIMARY KEY AUTOINCREMENT and change constructor to set passed id
- */
 @Entity
 @Check(name = "quiz_sessions_status_allowed", constraints = "status IN ('NOT_STARTED', 'IN_PROGRESS', 'FINISHED', 'ABORTED')")
 @Check(name = "quiz_sessions_score_nonnegative", constraints = "score >= 0")
 @Check(name = "quiz_sessions_current_question_nonnegative", constraints = "current_question_position >= 0")
 @Table(name = "quiz_sessions")
 public class QuizSessionEntity {
-    // id INTEGER PRIMARY KEY AUTOINCREMENT
+    // id INTEGER PRIMARY KEY
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
     private Long id;
 
@@ -50,9 +45,12 @@ public class QuizSessionEntity {
     protected QuizSessionEntity(){}
 
     public QuizSessionEntity(
+            Long id,
             UserEntity user,
             LocalDateTime started_at
     ) {
+        if (id < 0)
+            throw new IllegalArgumentException("id cannot be negative");
         if (user == null)
             throw new IllegalArgumentException("User must not be null");
         if (started_at == null)
@@ -89,6 +87,8 @@ public class QuizSessionEntity {
     }
 
     // Setters
+
+    public void setStatus(QuizStatus status) { this.status = status; }
 
     public void setScore(Integer score) {
         this.score = score;
