@@ -153,4 +153,38 @@ public class Quiz {
         return status == QuizStatus.NOT_STARTED;
     }
 
+    public static Quiz restore(
+            List<Question> questions,
+            int currentQuestionIndex,
+            int score,
+            QuizStatus status
+    ) {
+        if (questions == null)
+            throw new NullPointerException("Questions cannot be null");
+
+        if (questions.isEmpty())
+            throw new IllegalArgumentException("Questions cannot be empty");
+
+        if (currentQuestionIndex < 0 ||
+                currentQuestionIndex > questions.size()) {
+            throw new IllegalArgumentException("Invalid question index");
+        }
+
+        if (score < 0)
+            throw new IllegalArgumentException("Score cannot be negative");
+
+        if (status == null)
+            throw new NullPointerException("Status cannot be null");
+
+        Quiz quiz = new Quiz(questions);
+
+        quiz.currentQuestionIndex = currentQuestionIndex;
+        quiz.score = score;
+        quiz.status = status;
+
+        return quiz;
+    }
+
+    public QuizStatus getStatus() { return this.status; }
+
 }
