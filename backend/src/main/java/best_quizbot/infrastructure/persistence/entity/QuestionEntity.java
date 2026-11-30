@@ -36,18 +36,16 @@ public class QuestionEntity {
      *
      * @param text The text of the question.
      */
-    public QuestionEntity(String text, List<QuestionAnswersEntity> answers) {
+    public QuestionEntity(String text) {
         if (text == null || text.isBlank())
             throw new IllegalArgumentException("Question text must not be blank");
-        if (answers == null)
-            throw new IllegalArgumentException("Answers must not be null");
-
         this.text = text;
-        this.answers = List.copyOf(answers);
     }
 
-    public void setText(String text) {
-        this.text = text;
+    public QuestionAnswersEntity addAnswer(Integer position, String text, boolean isCorrect) {
+        QuestionAnswersEntity answer = new QuestionAnswersEntity(this, position, text, isCorrect);
+        answers.add(answer);
+        return answer;
     }
 
     public String getText() {
@@ -62,7 +60,4 @@ public class QuestionEntity {
         return List.copyOf(answers);
     }
 
-    public void setAnswers(List<QuestionAnswersEntity> answers) {
-        this.answers = List.copyOf(answers);
-    }
 }
