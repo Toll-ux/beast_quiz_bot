@@ -101,6 +101,21 @@ public class UserEntity {
 
         this.totalScore += score;
     }
+
+    public void setTotalScore(int totalScore) {
+        if (totalScore < 0)
+            throw new IllegalArgumentException("Score cannot be negative");
+
+        this.totalScore = totalScore;
+    }
+
+    public void setPermissions(UserPermissions permissions) {
+        if (permissions == null)
+            throw new IllegalArgumentException("Permissions must not be null");
+
+        this.permissions = permissions;
+    }
+
     /**Функция делает юзера админом. Без проверок
      * @throws IllegalStateException если уже админ
      */

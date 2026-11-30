@@ -57,4 +57,20 @@ public class UserMapper {
 
         return user;
     }
+
+    public void updateEntity(User user, UserEntity entity) {
+        if (user == null || entity == null)
+            throw new IllegalArgumentException("User and Entity must not be null");
+
+        entity.setUsername(user.getUsername());
+        entity.setNickname(user.getNickname());
+        entity.setTotalScore(user.getTotalScore());
+
+        if (user.isUserAdmin()) {
+            entity.setPermissions(UserPermissions.ADMIN);
+        } else {
+            entity.setPermissions(UserPermissions.NORMAL_PLAYER);
+        }
+
+    }
 }
