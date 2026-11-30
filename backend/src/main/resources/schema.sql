@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS question_answers (
 
 
 CREATE TABLE IF NOT EXISTS quiz_sessions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id INTEGER PRIMARY KEY,
     user_id integer NOT NULL,
     started_at text NOT NULL,
     finished_at text,
