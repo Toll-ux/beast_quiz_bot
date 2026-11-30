@@ -18,10 +18,10 @@ import org.hibernate.annotations.Check;
 public class UserEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id", nullable = false)
+    @Column(name = "id", nullable = false, columnDefinition = "integer")
     private Long id;
 
-    @Column(name = "telegram_id", nullable = false, unique = true)
+    @Column(name = "telegram_id", nullable = false, unique = true, columnDefinition = "integer")
     private Long telegramId;
 
     @Column(name = "username")
@@ -37,7 +37,7 @@ public class UserEntity {
     @Column(name = "total_score", nullable = false)
     private Integer totalScore = 0;
 
-    @Column(name = "is_user_real", nullable = false)
+    @Column(name = "is_user_real", nullable = false, columnDefinition = "integer")
     private Boolean isUserReal = true;
 
     protected UserEntity(){}
