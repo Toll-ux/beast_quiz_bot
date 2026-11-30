@@ -48,12 +48,13 @@ public class QuestionEntity {
         return answer;
     }
 
-    public void removeAnswer(QuestionAnswersEntity answer) {
-        if (answer == null || !answers.remove(answer))
-            throw new IllegalArgumentException("Answer does not belong to this question");
+    public QuestionAnswersEntity addFalseAnswer(Integer position, String text) {
+        QuestionAnswersEntity answer = new QuestionAnswersEntity(this, position, text);
+        answers.add(answer);
+        return answer;
     }
 
-    public void removeAnswerAt(int position) {
+        public void removeAnswerAt(int position) {
         boolean removed = answers.removeIf(a -> a.getPosition().equals(position));
         if (!removed) throw new IllegalArgumentException("No answer at position " + position);
     }
