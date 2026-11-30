@@ -3,6 +3,8 @@ package best_quizbot.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.Objects;
 
@@ -24,7 +26,7 @@ public class QuestionAnswersEntity {
     //бд генерирует id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
-    private Long id;
+    private Integer id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "question_id", nullable = false)
@@ -36,6 +38,7 @@ public class QuestionAnswersEntity {
     @Column(name = "text", nullable = false)
     private String text;
 
+    @JdbcTypeCode(SqlTypes.INTEGER)
     @Column(name = "is_correct", nullable = false)
     private boolean isCorrect = false;
 
@@ -74,7 +77,7 @@ public class QuestionAnswersEntity {
         this(question, position, text, false);
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
