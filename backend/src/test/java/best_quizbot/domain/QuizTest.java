@@ -277,4 +277,203 @@ class QuizTest {
         assertEquals("Selected Answers can not be null", thrown.getMessage());
     }
 
+    @DisplayName("Восстановление квиза, нормальная работа")
+    @Test
+    void restore() {
+        int questionIndex = 1;
+        int score = 20;
+        QuizStatus status = QuizStatus.IN_PROGRESS;
+
+        Quiz quiz = Quiz.restore(
+                qtsReference,
+                questionIndex,
+                score,
+                status
+        );
+
+        assertEquals(qtsReference, quiz.getQuestions());
+        assertEquals(questionIndex, quiz.getCurrentQuestionIndex());
+        assertEquals(score, quiz.getScore());
+        assertTrue(quiz.isStarted());
+    }
+
+
+    @DisplayName("Восстановление квиза с пустым списком вопросов")
+    @Test
+    void restoreEmptyQuestions() {
+        IllegalArgumentException thrown = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> Quiz.restore(
+                        List.of(),
+                        0,
+                        0,
+                        QuizStatus.NOT_STARTED
+                )
+        );
+
+        assertEquals("Questions cannot be empty", thrown.getMessage());
+    }
+
+
+    @DisplayName("Восстановление квиза с null вместо списка вопросов")
+    @Test
+    void restoreNullQuestions() {
+        NullPointerException thrown = Assertions.assertThrows(
+                NullPointerException.class,
+                () -> Quiz.restore(
+                        null,
+                        0,
+                        0,
+                        QuizStatus.NOT_STARTED
+                )
+        );
+
+        assertEquals("Questions cannot be null", thrown.getMessage());
+    }
+
+
+    @DisplayName("Восстановление квиза с отрицательным индексом вопроса")
+    @Test
+    void restoreNegativeQuestionIndex() {
+        IllegalArgumentException thrown = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> Quiz.restore(
+                        qtsReference,
+                        -1,
+                        0,
+                        QuizStatus.NOT_STARTED
+                )
+        );
+
+        assertEquals("Invalid question index", thrown.getMessage());
+    }
+
+
+    @DisplayName("Восстановление квиза с индексом за пределами списка вопросов")
+    @Test
+    void restoreQuestionIndexOutOfRange() {
+        int invalidIndex = qtsReference.size() + 1;
+
+        IllegalArgumentException thrown = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> Quiz.restore(
+                        qtsReference,
+                        invalidIndex,
+                        0,
+                        QuizStatus.NOT_STARTED
+                )
+        );
+
+        assertEquals("Invalid question index", thrown.getMessage());
+    }
+
+
+    @DisplayName("Восстановление квиза с отрицательным счетом")
+    @Test
+    void restoreNegativeScore() {
+        IllegalArgumentException thrown = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> Quiz.restore(
+                        qtsReference,
+                        0,
+                        -1,
+                        QuizStatus.NOT_STARTED
+                )
+        );
+
+        assertEquals("Score cannot be negative", thrown.getMessage());
+    }
+
+
+    @DisplayName("Восстановление квиза с null вместо статуса")
+    @Test
+    void restoreNullStatus() {
+        NullPointerException thrown = Assertions.assertThrows(
+                NullPointerException.class,
+                () -> Quiz.restore(
+                        qtsReference,
+                        0,
+                        0,
+                        null
+                )
+        );
+
+        assertEquals("Status cannot be null", thrown.getMessage());
+    }
+
+
+    @DisplayName("Восстановление квиза со статусом NOT_STARTED")
+    @Test
+    void restoreNotStarted() {
+        Quiz quiz = Quiz.restore(
+                qtsReference,
+                0,
+                0,
+                QuizStatus.NOT_STARTED
+        );
+
+        assertTrue(quiz.isDoingNothing());
+    }
+
+
+    @DisplayName("Восстановление квиза со статусом FINISHED")
+    @Test
+    void restoreFinished() {
+        Quiz quiz = Quiz.restore(
+                qtsReference,
+                1,
+                20,
+                QuizStatus.FINISHED
+        );
+
+        assertTrue(quiz.isFinished());
+    }
+
+
+    @DisplayName("Восстановление квиза со статусом ABORTED")
+    @Test
+    void restoreAborted() {
+        Quiz quiz = Quiz.restore(
+                qtsReference,
+                1,
+                10,
+                QuizStatus.ABORTED
+        );
+
+        assertTrue(quiz.isAborted());
+    }
+
+
+    @DisplayName("Восстановление квиза с индексом, равным размеру списка вопросов")
+    @Test
+    void restoreQuestionIndexEqualsQuestionsSize() {
+        int questionIndex = qtsReference.size();
+
+        Quiz quiz = Quiz.restore(
+                qtsReference,
+                questionIndex,
+                20,
+                QuizStatus.FINISHED
+        );
+
+        assertEquals(questionIndex, quiz.getCurrentQuestionIndex());
+    }
+
+    @DisplayName("Восстановленный список вопросов защищен от изменений")
+    @Test
+    void restoreQuestionsChange() {
+        List<Question> questions = new ArrayList<>(qtsReference);
+
+        Quiz quiz = Quiz.restore(
+                questions,
+                0,
+                0,
+                QuizStatus.NOT_STARTED
+        );
+
+        questions.clear();
+
+        assertEquals(qtsReference, quiz.getQuestions());
+    }
+
 }
