@@ -54,9 +54,15 @@ public class QuestionEntity {
         return answer;
     }
 
-        public void removeAnswerAt(int position) {
+    public void removeAnswerAt(int position) {
         boolean removed = answers.removeIf(a -> a.getPosition().equals(position));
         if (!removed) throw new IllegalArgumentException("No answer at position " + position);
+
+        for (QuestionAnswersEntity answer : answers) {
+            if (answer.getPosition() > position) {
+                answer.setPosition(answer.getPosition() - 1);
+            }
+        }
     }
 
 
