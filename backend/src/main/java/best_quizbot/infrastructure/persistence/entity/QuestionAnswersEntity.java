@@ -4,6 +4,8 @@ package best_quizbot.infrastructure.persistence.entity;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
 
+import java.util.Objects;
+
 @Entity
 @Check(name = "question_answers_is_correct_boolean", constraints = "is_correct IN (0, 1)")
 @Check(name = "question_answers_position_nonnegative", constraints = "position >= 0")
@@ -56,14 +58,12 @@ public class QuestionAnswersEntity {
             String text,
             boolean isCorrect
     ) {
-        if (question == null)
-            throw new IllegalArgumentException("Question must not be null");
         if (position == null || position < 0)
             throw new IllegalArgumentException("Position must be non-negative");
         if (text == null || text.isBlank())
             throw new IllegalArgumentException("Answer text must not be blank");
 
-        this.question = question;
+        this.question = Objects.requireNonNull(question, "question must not be null");
         this.position = position;
         this.text = text;
         this.isCorrect = isCorrect;
@@ -78,7 +78,7 @@ public class QuestionAnswersEntity {
         return id;
     }
 
-    public QuestionEntity getQuestionId() {
+    public QuestionEntity getQuestion() {
         return question;
     }
 
@@ -92,17 +92,5 @@ public class QuestionAnswersEntity {
 
     public boolean isCorrect() {
         return isCorrect;
-    }
-
-    public void setPosition(Integer position) {
-        this.position = position;
-    }
-
-    public void setText(String text) {
-        this.text = text;
-    }
-
-    public void setCorrect(Boolean correct) {
-        isCorrect = correct;
     }
 }
