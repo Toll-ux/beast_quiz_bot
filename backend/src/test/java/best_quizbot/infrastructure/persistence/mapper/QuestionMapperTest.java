@@ -65,8 +65,8 @@ class QuestionMapperTest {
     @Test
     void toDomain() {
         entityManager.persist(questionEntity);
-        Question result = questionMapper.toDomain(questionEntity);
         entityManager.flush();
+        Question result = questionMapper.toDomain(questionEntity);
         assertNotNull(result);
         assertEquals(questionEntity.getId(), result.id());
         assertEquals(questionEntity.getText(), result.text());
@@ -84,8 +84,8 @@ class QuestionMapperTest {
     @Test
     void toDomainList() {
         entityManager.persist(questionEntity);
-        List<Question> resultList = questionMapper.toDomainList(List.of(questionEntity));
         entityManager.flush();
+        List<Question> resultList = questionMapper.toDomainList(List.of(questionEntity));
         assertNotNull(resultList);
         assertEquals(1, resultList.size());
         Question result = resultList.get(0);

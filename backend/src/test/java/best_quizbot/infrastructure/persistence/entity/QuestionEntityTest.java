@@ -94,9 +94,14 @@ class QuestionEntityTest {
         assertEquals(4, question.getAnswers().size());
         question.removeAnswerAt(1);
         assertEquals(3, question.getAnswers().size());
+
         assertEquals("Дима", question.getAnswers().get(0).getText());
         assertEquals("Саша", question.getAnswers().get(1).getText());
         assertEquals("Кира", question.getAnswers().get(2).getText());
+
+        assertEquals(Integer.valueOf(0), question.getAnswers().get(0).getPosition());
+        assertEquals(Integer.valueOf(1), question.getAnswers().get(1).getPosition());
+        assertEquals(Integer.valueOf(2), question.getAnswers().get(2).getPosition());
     }
 
     @DisplayName("Удаление ответа отклоняет отсутствующую позицию")
