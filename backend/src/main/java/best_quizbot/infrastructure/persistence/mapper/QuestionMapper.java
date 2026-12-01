@@ -17,25 +17,15 @@ public class QuestionMapper {
      * @return сущность вопроса вместе со связанными сущностями ответов
      */
     public QuestionEntity toEntity(Question question) {
-        QuestionEntity questionEntity = new QuestionEntity(question.text(), new ArrayList<>());
-        ArrayList<QuestionAnswersEntity> answerEntities = new ArrayList<>();
+        QuestionEntity questionEntity = new QuestionEntity(question.text());
 
         for (int i = 0; i < question.answers().size(); i++) {
-            String answerText = question.answers().get(i);
-            boolean isCorrect = question.correctAnswerIndexes().contains(i);
-
-            QuestionAnswersEntity answerEntity =
-                    new QuestionAnswersEntity(
-                            questionEntity,
-                            i,
-                            answerText,
-                            isCorrect
-                    );
-            answerEntities.add(answerEntity);
+            questionEntity.addAnswer(
+                           i,
+                           question.answers().get(i),
+                           question.correctAnswerIndexes().contains(i)
+           );
         }
-
-        // Устанавливаем созданные ответы в вопрос для сохранения связи между сущностями.
-        questionEntity.setAnswers(answerEntities);
         return questionEntity;
     }
 
@@ -71,5 +61,17 @@ public class QuestionMapper {
                 answers,
                 correctAnswerIndexes
         );
+    }
+
+    /**
+     * Преобразует список сущностей вопросов в список доменных моделей.
+     *
+     * @param questionEntities список сущностей вопросов
+     * @return список доменных моделей вопросов
+     */
+    public List<Question> toDomainList(List<QuestionEntity> questionEntities) {
+        return questionEntities.stream()
+                .map(this::toDomain)
+                .toList();
     }
 }

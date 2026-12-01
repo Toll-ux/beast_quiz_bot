@@ -3,6 +3,10 @@ package best_quizbot.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.util.Objects;
 
 @Entity
 @Check(name = "question_answers_is_correct_boolean", constraints = "is_correct IN (0, 1)")
@@ -22,7 +26,7 @@ public class QuestionAnswersEntity {
     //бд генерирует id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
-    private Long id;
+    private Integer id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "question_id", nullable = false)
@@ -34,6 +38,7 @@ public class QuestionAnswersEntity {
     @Column(name = "text", nullable = false)
     private String text;
 
+    @JdbcTypeCode(SqlTypes.INTEGER)
     @Column(name = "is_correct", nullable = false)
     private boolean isCorrect = false;
 
@@ -56,14 +61,12 @@ public class QuestionAnswersEntity {
             String text,
             boolean isCorrect
     ) {
-        if (question == null)
-            throw new IllegalArgumentException("Question must not be null");
         if (position == null || position < 0)
             throw new IllegalArgumentException("Position must be non-negative");
         if (text == null || text.isBlank())
             throw new IllegalArgumentException("Answer text must not be blank");
 
-        this.question = question;
+        this.question = Objects.requireNonNull(question, "question must not be null");
         this.position = position;
         this.text = text;
         this.isCorrect = isCorrect;
@@ -74,11 +77,11 @@ public class QuestionAnswersEntity {
         this(question, position, text, false);
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
-    public QuestionEntity getQuestionId() {
+    public QuestionEntity getQuestion() {
         return question;
     }
 
@@ -95,14 +98,18 @@ public class QuestionAnswersEntity {
     }
 
     public void setPosition(Integer position) {
+        if (position == null || position < 0)
+            throw new IllegalArgumentException("Position must be non-negative");
         this.position = position;
     }
 
     public void setText(String text) {
+        if (text == null || text.isBlank())
+            throw new IllegalArgumentException("Answer text must not be blank");
         this.text = text;
     }
 
-    public void setCorrect(Boolean correct) {
-        isCorrect = correct;
+    public void setCorrect(boolean correct) {
+        this.isCorrect = correct;
     }
 }
