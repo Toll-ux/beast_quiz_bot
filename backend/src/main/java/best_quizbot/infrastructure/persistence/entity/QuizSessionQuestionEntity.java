@@ -24,7 +24,7 @@ public class QuizSessionQuestionEntity {
 
     // PRIMARY KEY (session_id, question_id)
     @EmbeddedId
-    private QuizSessionQuestionId id;
+    private QuizSessionQuestionId id = new QuizSessionQuestionId();
 
     // FOREIGN KEY (session_id) REFERENCES quiz_sessions (id)
     @MapsId("sessionId")
