@@ -28,7 +28,7 @@ public class UserMapper {
             entity.setNickname(user.getNickname());
         }
 
-        entity.updateTotalScore(user.getTotalScore());
+        entity.setTotalScore(user.getTotalScore());
 
         if (user.isUserAdmin()) {
             entity.becomeAdmin();
