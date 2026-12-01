@@ -73,12 +73,12 @@ public class JpaUserRepository implements UserRepository {
     @Override
     public void updateUserInfo(User user) {
         if (user == null)
-            throw new IllegalArgumentException("User must not be null");
+            throw new IllegalArgumentException("User cannot be null");
 
         UserEntity entity = springDataRepo
                 .findByTelegramId(user.telegramId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("User not found"));
+                        new NoSuchElementException("User with this id does not exist"));
 
         userMapper.updateEntity(user, entity);
 
