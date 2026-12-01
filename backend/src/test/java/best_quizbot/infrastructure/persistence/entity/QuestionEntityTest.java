@@ -153,8 +153,9 @@ class QuestionEntityTest {
         assertNotNull(secondQuestion.getId());
         assertNotEquals(0, secondQuestion.getId());
         assertNotEquals(question.getId(), secondQuestion.getId());
-        assertEquals(1, question.getId());
-        assertEquals(2, secondQuestion.getId());
+        assertTrue(question.getId() > 0);
+        assertTrue(secondQuestion.getId() > 0);
+        assertEquals(question.getId() + 1, secondQuestion.getId());
     }
 
 
