@@ -12,6 +12,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -239,16 +240,28 @@ class QuizSessionEntityTest {
     @DisplayName("Установка списка вопросов создает независимую копию списка")
     @Test
     void setQuestionsCreatesCopy() {
-        List<QuizSessionQuestionEntity> questions = List.of();
+        List<QuizSessionQuestionEntity> questions =
+                new ArrayList<>(List.of(
+                        new QuizSessionQuestionEntity(
+                                session,
+                                new QuestionEntity("Question"),
+                                1
+                        )
+                ));
 
         session.setQuestions(questions);
 
         assertNotSame(questions, session.getQuestions());
+
         assertThrows(
                 UnsupportedOperationException.class,
                 () -> session.getQuestions().add(null)
         );
+
+        questions.clear();
+        assertEquals(1, session.getQuestions().size());
     }
+
 
     @DisplayName("Сохраненным сессиям присваиваются корректные идентификаторы")
     @Test
