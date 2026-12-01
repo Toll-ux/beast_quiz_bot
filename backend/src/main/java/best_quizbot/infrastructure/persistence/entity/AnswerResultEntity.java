@@ -36,7 +36,7 @@ public class AnswerResultEntity {
     private Long sessionId;
 
     @Column(name = "question_id", nullable = false, updatable = false, columnDefinition = "integer")
-    private Long questionId;
+    private Integer questionId;
 
     @Column(name = "selected_option_id", nullable = false, updatable = false)
     private Integer selectedOptionId;

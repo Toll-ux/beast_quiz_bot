@@ -15,11 +15,11 @@ public class QuizSessionQuestionId implements Serializable {
     private Long sessionId;
 
     @Column(name = "question_id", nullable = false, columnDefinition = "integer")
-    private Long questionId;
+    private Integer questionId;
 
     protected QuizSessionQuestionId() {}
 
-    public QuizSessionQuestionId(Long sessionId, Long questionId) {
+    public QuizSessionQuestionId(Long sessionId, Integer questionId) {
         this.sessionId = sessionId;
         this.questionId = questionId;
     }
@@ -28,7 +28,7 @@ public class QuizSessionQuestionId implements Serializable {
         return sessionId;
     }
 
-    public Long getQuestionId() {
+    public Integer getQuestionId() {
         return questionId;
     }
 
