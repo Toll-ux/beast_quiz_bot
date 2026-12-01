@@ -22,18 +22,6 @@ public interface SpringDataQuestionRepository extends JpaRepository<QuestionEnti
      * @return a list of random questions; may contain fewer questions
      *         than requested if the database does not contain enough
      */
-    /** TODO: Вставить нужный запрос
-     * Когда все доделаю добавить
-     * SELECT q.*
-     * FROM questions q
-     * WHERE q.id NOT IN (
-     *     SELECT sq.question_id
-     *     FROM session_questions sq
-     *     WHERE sq.session_id = :sessionId
-     * )
-     * ORDER BY RANDOM()
-     * LIMIT :questionsCount
-     */
 
     @Query(value = """
         SELECT * FROM questions
