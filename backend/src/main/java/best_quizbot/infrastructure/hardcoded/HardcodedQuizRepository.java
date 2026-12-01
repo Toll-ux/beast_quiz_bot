@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-@Primary
 @Repository
 public class HardcodedQuizRepository implements QuizRepository{
     /// Ключи - telegram ID пользователей.
