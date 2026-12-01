@@ -18,7 +18,7 @@ public interface SpringDataQuizRepository
     @Query("""
         SELECT s
         FROM QuizSessionEntity s
-        WHERE s.user.telegram_id = :telegramId
+        WHERE s.user.telegramId = :telegramId
           AND s.status IN :statuses
         """)
     Optional<QuizSessionEntity> findActiveSession(
