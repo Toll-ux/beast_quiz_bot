@@ -7,6 +7,7 @@ import best_quizbot.domain.User;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
 import best_quizbot.infrastructure.persistence.mapper.UserMapper;
 import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataUserRepository;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
@@ -14,6 +15,7 @@ import java.util.*;
 import static java.util.Comparator.comparingInt;
 
 @Repository
+@Primary
 public class JpaUserRepository implements UserRepository {
 
     private final SpringDataUserRepository springDataRepo;

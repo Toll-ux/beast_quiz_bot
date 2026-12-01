@@ -1,0 +1,175 @@
+package best_quizbot.infrastructure.persistence.entity;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.test.context.ActiveProfiles;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
+class QuestionEntityTest {
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    private QuestionEntity question;
+    private QuestionEntity secondQuestion;
+
+    @BeforeEach
+    void setUp() {
+        question = new QuestionEntity(
+                "Из перечисленных имен выберите имена участников проекта."
+        );
+
+        question.addAnswer(0, "Дима", true);
+        question.addAnswer(1, "Андрей", false);
+        question.addAnswer(2, "Саша", true);
+        question.addAnswer(3, "Кира", true);
+
+        secondQuestion = new QuestionEntity(
+                "Выберите ?Rjulf?"
+        );
+
+        entityManager.persist(question);
+        entityManager.persist(secondQuestion);
+        entityManager.flush();
+    }
+
+    @DisplayName("Конструктор отклоняет null вместо текста вопроса")
+    @Test
+    void constructorWithNullText() {
+        assertThrows(IllegalArgumentException.class, () -> new QuestionEntity(null));
+    }
+
+    @DisplayName("Конструктор отклоняет пустой и состоящий из пробелов текст вопроса")
+    @Test
+    void constructorWithBlankText() {
+        assertThrows(IllegalArgumentException.class, () -> new QuestionEntity(""));
+        assertThrows(IllegalArgumentException.class, () -> new QuestionEntity("   "));
+        assertThrows(IllegalArgumentException.class, () -> new QuestionEntity("\t\n"));
+        assertThrows(IllegalArgumentException.class, () -> new QuestionEntity("\t"));
+        assertThrows(IllegalArgumentException.class, () -> new QuestionEntity("\n"));
+    }
+
+
+    @DisplayName("Добавление ответов сохраняет их текст и признак правильности")
+    @Test
+    void addAnswer() {
+        assertNotNull(secondQuestion.getAnswers());
+        assertEquals(0, secondQuestion.getAnswers().size());
+
+        secondQuestion.addAnswer(0, "Answer 1", true);
+        assertEquals(1, secondQuestion.getAnswers().size());
+        assertEquals("Answer 1", secondQuestion.getAnswers().get(0).getText());
+        assertTrue(secondQuestion.getAnswers().get(0).isCorrect());
+
+        secondQuestion.addAnswer(1, "Answer 2", false);
+        assertEquals(2, secondQuestion.getAnswers().size());
+        assertEquals("Answer 2", secondQuestion.getAnswers().get(1).getText());
+        assertFalse(secondQuestion.getAnswers().get(1).isCorrect());
+
+        secondQuestion.addFalseAnswer(2, "Answer 3");
+        assertEquals(3, secondQuestion.getAnswers().size());
+        assertEquals("Answer 3", secondQuestion.getAnswers().get(2).getText());
+        assertFalse(secondQuestion.getAnswers().get(2).isCorrect());
+
+    }
+
+    @DisplayName("Добавление ответа отклоняет null вместо позиции")
+    @Test
+    void addAnswerWithNullPosition() {
+        assertThrows(IllegalArgumentException.class, () -> question.addAnswer(null, "Some text", true));
+    }
+
+    @DisplayName("Удаление ответа сдвигает позиции оставшихся ответов")
+    @Test
+    void removeAnswerAt() {
+        assertEquals(4, question.getAnswers().size());
+        question.removeAnswerAt(1);
+        assertEquals(3, question.getAnswers().size());
+
+        assertEquals("Дима", question.getAnswers().get(0).getText());
+        assertEquals("Саша", question.getAnswers().get(1).getText());
+        assertEquals("Кира", question.getAnswers().get(2).getText());
+
+        assertEquals(Integer.valueOf(0), question.getAnswers().get(0).getPosition());
+        assertEquals(Integer.valueOf(1), question.getAnswers().get(1).getPosition());
+        assertEquals(Integer.valueOf(2), question.getAnswers().get(2).getPosition());
+    }
+
+    @DisplayName("Удаление ответа отклоняет отсутствующую позицию")
+    @Test
+    void removeAnswerAtWithNonExistingPosition() {
+        assertThrows(IllegalArgumentException.class, () -> question.removeAnswerAt(10));
+        assertDoesNotThrow(() -> question.removeAnswerAt(1));
+    }
+
+    @DisplayName("Изменение текста вопроса сохраняет корректное значение и отклоняет null")
+    @Test
+    void setText() {
+        assertThrows(IllegalArgumentException.class, () -> question.setText(null));
+        String newText = "New question text";
+        question.setText(newText);
+        assertEquals(newText, question.getText());
+    }
+
+    @DisplayName("Изменение текста вопроса отклоняет пустое и состоящее из пробелов значение")
+    @Test
+    void setTextWithBlankValue() {
+        assertThrows(IllegalArgumentException.class, () -> question.setText(""));
+        assertThrows(IllegalArgumentException.class, () -> question.setText("   "));
+        assertThrows(IllegalArgumentException.class, () -> question.setText("\t\n"));
+        assertThrows(IllegalArgumentException.class, () -> question.setText("\t"));
+        assertThrows(IllegalArgumentException.class, () -> question.setText("\n"));
+    }
+
+    @DisplayName("Изменение текста вопроса отклоняет null")
+    @Test
+    void setTextWithNullValue() {
+        assertThrows(IllegalArgumentException.class, () -> question.setText(null));
+    }
+
+    @DisplayName("Геттер возвращает текст вопроса")
+    @Test
+    void getText() {
+        assertNotNull(question.getText());
+        assertEquals("Из перечисленных имен выберите имена участников проекта.", question.getText());
+        assertNotNull(secondQuestion.getText());
+        assertEquals("Выберите ?Rjulf?", secondQuestion.getText());
+    }
+
+    @DisplayName("Сохраненным вопросам присваиваются уникальные идентификаторы")
+    @Test
+    void getId() {
+        assertNotNull(question.getId());
+        assertNotEquals(0, question.getId());
+        assertNotNull(secondQuestion.getId());
+        assertNotEquals(0, secondQuestion.getId());
+        assertNotEquals(question.getId(), secondQuestion.getId());
+        assertEquals(1, question.getId());
+        assertEquals(2, secondQuestion.getId());
+    }
+
+
+    @DisplayName("Геттер возвращает ответы вопроса в заданном порядке")
+    @Test
+    void getAnswers() {
+        assertNotNull(question.getAnswers());
+        assertEquals(4, question.getAnswers().size());
+        assertEquals("Дима", question.getAnswers().get(0).getText());
+        assertEquals("Андрей", question.getAnswers().get(1).getText());
+        assertEquals("Саша", question.getAnswers().get(2).getText());
+        assertEquals("Кира", question.getAnswers().get(3).getText());
+        assertNotNull(secondQuestion.getAnswers());
+        assertEquals(0, secondQuestion.getAnswers().size());
+    }
+
+
+}
