@@ -29,13 +29,13 @@ public class QuizSessionQuestionEntity {
     // FOREIGN KEY (session_id) REFERENCES quiz_sessions (id)
     @MapsId("sessionId")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "session_id", nullable = false)
+    @JoinColumn(name = "session_id", nullable = false, columnDefinition = "integer")
     private QuizSessionEntity session;
 
     // FOREIGN KEY (question_id) REFERENCES questions (id)
     @MapsId("questionId")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "question_id", nullable = false)
+    @JoinColumn(name = "question_id", nullable = false, columnDefinition = "integer")
     private QuestionEntity question;
 
     @Column(name = "position", nullable = false)
