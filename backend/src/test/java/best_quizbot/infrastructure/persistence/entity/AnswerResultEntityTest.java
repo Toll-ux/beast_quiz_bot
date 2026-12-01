@@ -8,7 +8,6 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 
@@ -67,8 +66,6 @@ class AnswerResultEntityTest {
                 question,
                 1
         );
-        ReflectionTestUtils.setField(sessionQuestion, "id", new QuizSessionQuestionId(session.getId(), question.getId()));
-
         entityManager.persist(sessionQuestion);
         entityManager.flush();
 
