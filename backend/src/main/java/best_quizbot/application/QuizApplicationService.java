@@ -4,6 +4,7 @@ import best_quizbot.application.port.QuestionRepository;
 import best_quizbot.application.port.QuizRepository;
 import best_quizbot.application.port.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
@@ -58,13 +59,20 @@ public class QuizApplicationService
         return answerQuestion.execute(telegramId, questionId, chosen);
     }
 
-    /** Метод, завершающий квиз в статусе finished */
+    /**
+     * Метод, завершающий квиз в статусе finished.
+     * Транзакция гарантирует, что обновление очков юзера и обновление
+     * квиз-сессии либо сохранятся вместе, либо откатятся вместе -
+     * иначе при сбое второго save очки юзера могут задвоиться при повторном вызове.
+     */
+    @Transactional
     public FinishQuizResult finish(long telegramId)
     {
         return finishQuiz.finish(telegramId);
     }
 
-    /** Метод, завершающий квиз в статусе aborted */
+    /** Метод, завершающий квиз в статусе aborted. См. finish() про @Transactional */
+    @Transactional
     public FinishQuizResult abort(long telegramId)
     {
         return finishQuiz.abort(telegramId);
