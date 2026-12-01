@@ -223,12 +223,11 @@ class QuizSessionEntityTest {
     @DisplayName("Установка списка вопросов сохраняет переданные вопросы")
     @Test
     void setQuestions() {
-        // Requires valid QuizSessionQuestionEntity instances.
         QuizSessionQuestionEntity question1 =
-                new QuizSessionQuestionEntity(/* required constructor arguments */);
+                new QuizSessionQuestionEntity(session, new QuestionEntity("Question1"), 1);
 
         QuizSessionQuestionEntity question2 =
-                new QuizSessionQuestionEntity(/* required constructor arguments */);
+                new QuizSessionQuestionEntity(session, new QuestionEntity("Question2"), 1);
 
         session.setQuestions(List.of(question1, question2));
 
@@ -240,7 +239,6 @@ class QuizSessionEntityTest {
     @DisplayName("Установка списка вопросов создает независимую копию списка")
     @Test
     void setQuestionsCreatesCopy() {
-        // The copy is immutable because List.copyOf() is used.
         List<QuizSessionQuestionEntity> questions = List.of();
 
         session.setQuestions(questions);
