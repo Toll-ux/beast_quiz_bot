@@ -9,7 +9,6 @@ import best_quizbot.infrastructure.persistence.mapper.UserMapper;
 import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataUserRepository;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -51,7 +50,6 @@ public class JpaUserRepository implements UserRepository {
      * @throws IllegalArgumentException если user == null
      */
     @Override
-    @Transactional
     public void saveUserInfo(User user) {
         if (user == null) {
             throw new IllegalArgumentException("User cannot be null");
@@ -73,7 +71,6 @@ public class JpaUserRepository implements UserRepository {
      * @throws IllegalArgumentException если user == null
      */
     @Override
-    @Transactional
     public void updateUserInfo(User user) {
         if (user == null)
             throw new IllegalArgumentException("User cannot be null");
