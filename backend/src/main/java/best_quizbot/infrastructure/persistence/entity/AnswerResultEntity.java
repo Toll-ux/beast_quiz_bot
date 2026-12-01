@@ -1,6 +1,8 @@
 package best_quizbot.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -23,8 +25,22 @@ public class AnswerResultEntity {
     // id INTEGER PRIMARY KEY AUTOINCREMENT
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id", nullable = false)
+    @Column(name = "id", nullable = false, columnDefinition = "integer")
     private Long id;
+
+    // question_id участвует в обоих FK ниже (на quiz_session_questions и на question_answers),
+    // поэтому Hibernate не может сам записывать его через обе @ManyToOne-связи одновременно
+    // (checkPropertyConsistency требует одинаковые insertable/updatable для всех колонок одной связи).
+    // Пишем session_id/question_id/selected_option_id через обычные @Column, а обе связи делаем
+    // полностью read-only (insertable = false, updatable = false на всех их колонках).
+    @Column(name = "session_id", nullable = false, updatable = false, columnDefinition = "integer")
+    private Long sessionId;
+
+    @Column(name = "question_id", nullable = false, updatable = false, columnDefinition = "integer")
+    private Long questionId;
+
+    @Column(name = "selected_option_id", nullable = false, updatable = false)
+    private Integer selectedOptionId;
 
     // FOREIGN KEY (session_id, question_id)
     // REFERENCES quiz_session_questions (session_id, question_id)
@@ -33,12 +49,16 @@ public class AnswerResultEntity {
             @JoinColumn(
                     name = "session_id",
                     referencedColumnName = "session_id",
-                    nullable = false
+                    nullable = false,
+                    insertable = false,
+                    updatable = false
             ),
             @JoinColumn(
                     name = "question_id",
                     referencedColumnName = "question_id",
-                    nullable = false
+                    nullable = false,
+                    insertable = false,
+                    updatable = false
             )
     })
     private QuizSessionQuestionEntity session_question;
@@ -57,11 +77,14 @@ public class AnswerResultEntity {
             @JoinColumn(
                     name = "selected_option_id",
                     referencedColumnName = "id",
-                    nullable = false
+                    nullable = false,
+                    insertable = false,
+                    updatable = false
             )
     })
     private QuestionAnswersEntity selected_option;
 
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "answered_at", nullable = false)
     private LocalDateTime answered_at;
 
@@ -85,6 +108,9 @@ public class AnswerResultEntity {
         this.session_question = sessionQuestion;
         this.selected_option = selectedOption;
         this.answered_at = answered_at;
+        this.sessionId = sessionQuestion.getId().getSessionId();
+        this.questionId = sessionQuestion.getId().getQuestionId();
+        this.selectedOptionId = selectedOption.getId();
     }
 
     // Getters
