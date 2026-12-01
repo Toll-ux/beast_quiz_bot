@@ -38,3 +38,4 @@ replay_pid*
 
 #db data
 backend/data/
+data/

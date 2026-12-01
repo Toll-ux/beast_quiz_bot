@@ -1,4 +1,4 @@
-package best_quizbot.infrastructure;
+package best_quizbot.infrastructure.hardcoded;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

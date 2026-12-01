@@ -1,7 +1,8 @@
-package best_quizbot.infrastructure;
+package best_quizbot.infrastructure.hardcoded;
 
 import best_quizbot.application.port.QuestionRepository;
 import best_quizbot.domain.Question;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

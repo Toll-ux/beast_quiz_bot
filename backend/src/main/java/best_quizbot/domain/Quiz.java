@@ -3,22 +3,6 @@ package best_quizbot.domain;
 import java.util.List;
 import java.util.Set;
 
-/**<h6>Класс отвечает за статус квиза</h6>
- * <h7>Это защита от начала квиза после того как он закончен и отправки ответа в рандомный момент и тп.</h7>
- * Порядок только такой:
- *  <ul>
- *     <li>NOT_STARTED -> IN_PROGRESS</li>
- *     <li>IN_PROGRESS -> FINISHED</li>
- *  <ul>
- *  Статус прервано добавлен
- */
-enum QuizStatus {
-    NOT_STARTED,
-    IN_PROGRESS,
-    FINISHED,
-    ABORTED
-}
-
 /**Domain - Квиз*/
 public class Quiz {
     /**Массив вопросов для пользователя*/
@@ -168,5 +152,39 @@ public class Quiz {
     public boolean isDoingNothing(){
         return status == QuizStatus.NOT_STARTED;
     }
+
+    public static Quiz restore(
+            List<Question> questions,
+            int currentQuestionIndex,
+            int score,
+            QuizStatus status
+    ) {
+        if (questions == null)
+            throw new NullPointerException("Questions cannot be null");
+
+        if (questions.isEmpty())
+            throw new IllegalArgumentException("Questions cannot be empty");
+
+        if (currentQuestionIndex < 0 ||
+                currentQuestionIndex > questions.size()) {
+            throw new IllegalArgumentException("Invalid question index");
+        }
+
+        if (score < 0)
+            throw new IllegalArgumentException("Score cannot be negative");
+
+        if (status == null)
+            throw new NullPointerException("Status cannot be null");
+
+        Quiz quiz = new Quiz(questions);
+
+        quiz.currentQuestionIndex = currentQuestionIndex;
+        quiz.score = score;
+        quiz.status = status;
+
+        return quiz;
+    }
+
+    public QuizStatus getStatus() { return this.status; }
 
 }
