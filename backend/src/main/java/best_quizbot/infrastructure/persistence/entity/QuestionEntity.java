@@ -36,17 +36,39 @@ public class QuestionEntity {
      *
      * @param text The text of the question.
      */
-    public QuestionEntity(String text, List<QuestionAnswersEntity> answers) {
+    public QuestionEntity(String text) {
         if (text == null || text.isBlank())
             throw new IllegalArgumentException("Question text must not be blank");
-        if (answers == null)
-            throw new IllegalArgumentException("Answers must not be null");
-
         this.text = text;
-        this.answers = List.copyOf(answers);
     }
 
+    public QuestionAnswersEntity addAnswer(Integer position, String text, boolean isCorrect) {
+        QuestionAnswersEntity answer = new QuestionAnswersEntity(this, position, text, isCorrect);
+        answers.add(answer);
+        return answer;
+    }
+
+    public QuestionAnswersEntity addFalseAnswer(Integer position, String text) {
+        QuestionAnswersEntity answer = new QuestionAnswersEntity(this, position, text);
+        answers.add(answer);
+        return answer;
+    }
+
+    public void removeAnswerAt(int position) {
+        boolean removed = answers.removeIf(a -> a.getPosition().equals(position));
+        if (!removed) throw new IllegalArgumentException("No answer at position " + position);
+
+        for (QuestionAnswersEntity answer : answers) {
+            if (answer.getPosition() > position) {
+                answer.setPosition(answer.getPosition() - 1);
+            }
+        }
+    }
+
+
     public void setText(String text) {
+        if (text == null || text.isBlank())
+            throw new IllegalArgumentException("Question text must not be blank");
         this.text = text;
     }
 
@@ -62,7 +84,4 @@ public class QuestionEntity {
         return List.copyOf(answers);
     }
 
-    public void setAnswers(List<QuestionAnswersEntity> answers) {
-        this.answers = List.copyOf(answers);
-    }
 }
