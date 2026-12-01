@@ -1,9 +1,140 @@
 package best_quizbot.infrastructure.persistence.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
+import best_quizbot.domain.UserPermissions;
+import jakarta.persistence.*;
+import org.hibernate.annotations.Check;
 
-/*@Entity
+@Entity
+@Check(name = "users_role_allowed",
+        constraints = "role IN ('ADMIN', 'NORMAL_PLAYER')")
+@Check(name = "users_total_score_nonnegative",
+        constraints = "total_score >= 0")
+@Check(name = "users_is_real_boolean",
+        constraints = "is_user_real IN (0, 1)")
+@Check(name = "users_real_telegram_id_consistency",
+        constraints = "((is_user_real = 1 AND telegram_id IS NOT NULL AND telegram_id > 0) " +
+                "OR (is_user_real = 0 AND telegram_id IS NULL))")
+@Table(name = "users")
 public class UserEntity {
-    // put your code there :)
-}*/
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false, columnDefinition = "integer")
+    private Long id;
+
+    @Column(name = "telegram_id", nullable = false, unique = true, columnDefinition = "integer")
+    private Long telegramId;
+
+    @Column(name = "username")
+    private String username = "";
+
+    @Column(name = "nickname")
+    private String nickname = "";
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false)
+    private UserPermissions permissions = UserPermissions.NORMAL_PLAYER;
+
+    @Column(name = "total_score", nullable = false)
+    private Integer totalScore = 0;
+
+    @Column(name = "is_user_real", nullable = false, columnDefinition = "integer")
+    private Boolean isUserReal = true;
+
+    protected UserEntity(){}
+
+    public UserEntity(long telegramId) {
+        if (telegramId <= 0)
+            throw new IllegalArgumentException("Telegram id must be positive");
+
+        this.telegramId = telegramId;
+    }
+
+    // Getters
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getTelegram_id() {
+        return telegramId;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public String getNickname() {
+        return nickname;
+    }
+
+    public Integer getTotalScore() {
+        return totalScore;
+    }
+
+    public UserPermissions getPermissions() {
+        return permissions;
+    }
+
+    public boolean isUserReal(){
+        return isUserReal;
+    }
+
+    // Setters
+
+    public void setUsername(String username) {
+        if (username == null)
+            throw new IllegalArgumentException("Username must not be null");
+        if (!username.startsWith("@"))
+            throw new IllegalArgumentException("Username must start with @");
+        this.username = username;
+    }
+
+    public void setNickname(String nickname) {
+        if (nickname == null || nickname.isBlank())
+            throw new IllegalArgumentException("Nickname must not be Blank");
+        this.nickname = nickname;
+    }
+    public void updateTotalScore(int score) {
+        if (score < 0) {
+            throw new IllegalArgumentException("Score cannot be negative");
+        }
+
+        this.totalScore += score;
+    }
+
+    public void setTotalScore(int totalScore) {
+        if (totalScore < 0)
+            throw new IllegalArgumentException("Score cannot be negative");
+        if (totalScore < this.totalScore)
+            throw new IllegalArgumentException("New score cannot be less than the old one");
+
+        this.totalScore = totalScore;
+    }
+
+    public void setPermissions(UserPermissions permissions) {
+        if (permissions == null)
+            throw new IllegalArgumentException("Permissions must not be null");
+
+        this.permissions = permissions;
+    }
+
+    /**Функция делает юзера админом. Без проверок
+     * @throws IllegalStateException если уже админ
+     */
+    public void becomeAdmin(){
+        if (permissions == UserPermissions.ADMIN)
+            throw new IllegalStateException("User already admin");
+
+        permissions = UserPermissions.ADMIN;
+    }
+
+    /**Функция делает юзера обычным пользователем
+     * @throws IllegalStateException если уже NORMAL_PLAYER
+     */
+    public void becomeNormalUser(){
+        if (permissions == UserPermissions.NORMAL_PLAYER)
+            throw new IllegalStateException("User already normal user");
+
+        permissions = UserPermissions.NORMAL_PLAYER;
+    }
+}
