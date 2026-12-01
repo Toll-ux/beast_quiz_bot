@@ -1,10 +1,9 @@
 package best_quizbot.infrastructure.persistence.entity;
 
 import best_quizbot.domain.QuizStatus;
+import best_quizbot.infrastructure.persistence.converter.LocalDateTimeStringConverter;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -28,11 +27,11 @@ public class QuizSessionEntity {
     private UserEntity user;
 
     @Column(name = "started_at", nullable=false)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Convert(converter = LocalDateTimeStringConverter.class)
     private LocalDateTime started_at;
 
     @Column(name = "finished_at")
-    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Convert(converter = LocalDateTimeStringConverter.class)
     private LocalDateTime finished_at;
 
     @Enumerated(EnumType.STRING)
