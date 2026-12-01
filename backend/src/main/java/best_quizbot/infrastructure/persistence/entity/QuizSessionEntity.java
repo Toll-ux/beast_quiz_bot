@@ -3,6 +3,8 @@ package best_quizbot.infrastructure.persistence.entity;
 import best_quizbot.domain.QuizStatus;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -17,7 +19,7 @@ import java.util.Optional;
 public class QuizSessionEntity {
     // id INTEGER PRIMARY KEY
     @Id
-    @Column(name = "id", nullable = false)
+    @Column(name = "id", nullable = false, columnDefinition = "integer")
     private Long id;
 
     // FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT
@@ -26,9 +28,11 @@ public class QuizSessionEntity {
     private UserEntity user;
 
     @Column(name = "started_at", nullable=false)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     private LocalDateTime started_at;
 
     @Column(name = "finished_at")
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     private LocalDateTime finished_at;
 
     @Enumerated(EnumType.STRING)
