@@ -19,7 +19,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <spring-framework.version>6.2.14</spring-framework.version>
         <jackson.version>2.18.3</jackson.version>
-        <junit.version>5.11.3</junit.version>
+        <junit.version>5.12.2 </junit.version>
     </properties>
 
     <artifactId>backend-rest-client</artifactId>
