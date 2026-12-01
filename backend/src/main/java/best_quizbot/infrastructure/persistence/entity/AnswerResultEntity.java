@@ -1,8 +1,7 @@
 package best_quizbot.infrastructure.persistence.entity;
 
+import best_quizbot.infrastructure.persistence.converter.LocalDateTimeStringConverter;
 import jakarta.persistence.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -84,7 +83,7 @@ public class AnswerResultEntity {
     })
     private QuestionAnswersEntity selected_option;
 
-    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Convert(converter = LocalDateTimeStringConverter.class)
     @Column(name = "answered_at", nullable = false)
     private LocalDateTime answered_at;
 
