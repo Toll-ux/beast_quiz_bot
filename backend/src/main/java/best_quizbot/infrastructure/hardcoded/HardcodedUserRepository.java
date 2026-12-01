@@ -10,7 +10,6 @@ import java.util.*;
 
 import static java.util.Comparator.comparingInt;
 
-@Primary
 @Repository
 public class HardcodedUserRepository implements UserRepository {
 

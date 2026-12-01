@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Set;
 
-@Primary
 @Repository
 public class HardcodedQuestionRepository implements QuestionRepository{
 
