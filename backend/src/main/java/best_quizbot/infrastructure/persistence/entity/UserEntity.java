@@ -105,6 +105,8 @@ public class UserEntity {
     public void setTotalScore(int totalScore) {
         if (totalScore < 0)
             throw new IllegalArgumentException("Score cannot be negative");
+        if (totalScore < this.totalScore)
+            throw new IllegalArgumentException("New score cannot be less than the old one");
 
         this.totalScore = totalScore;
     }
