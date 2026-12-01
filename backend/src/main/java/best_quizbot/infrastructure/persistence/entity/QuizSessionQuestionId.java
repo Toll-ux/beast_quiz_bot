@@ -11,10 +11,10 @@ import java.util.Objects;
 @Embeddable
 public class QuizSessionQuestionId implements Serializable {
 
-    @Column(name = "session_id", nullable = false)
+    @Column(name = "session_id", nullable = false, columnDefinition = "integer")
     private Long sessionId;
 
-    @Column(name = "question_id", nullable = false)
+    @Column(name = "question_id", nullable = false, columnDefinition = "integer")
     private Long questionId;
 
     protected QuizSessionQuestionId() {}
