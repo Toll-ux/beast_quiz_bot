@@ -2,6 +2,7 @@ package best_quizbot.infrastructure.persistence.repository.springdata;
 
 import best_quizbot.domain.Question;
 import best_quizbot.infrastructure.persistence.entity.QuestionEntity;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,11 @@ class SpringDataQuestionRepositoryTest {
 
     @Autowired
     private SpringDataQuestionRepository repository;
+
+    @BeforeEach
+    void setUp() {
+        repository.deleteAll();
+    }
 
     @DisplayName("Возвращает запрошенное количество случайных вопросов")
     @Test
