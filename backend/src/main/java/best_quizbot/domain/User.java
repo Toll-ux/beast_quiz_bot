@@ -1,11 +1,5 @@
 package best_quizbot.domain;
 
-/**Статус пользователя - задел на будущее*/
-enum UserPermissions{
-    ADMIN,
-    NORMAL_PLAYER
-}
-
 /**Domain - Юзер*/
 public class User {
     /**Идентификатор тг: 10 значное число или меньше, уникальное для любого пользователя и бота*/
