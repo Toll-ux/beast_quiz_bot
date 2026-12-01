@@ -36,6 +36,7 @@ class JpaQuestionRepositoryTest {
 
     @BeforeEach
     void setUp() {
+        springDataRepo.deleteAll();
         repository = new JpaQuestionRepository(springDataRepo, new QuestionMapper());
 
         for (int i = 0; i < AVAILABLE_QUESTIONS; i++) {
