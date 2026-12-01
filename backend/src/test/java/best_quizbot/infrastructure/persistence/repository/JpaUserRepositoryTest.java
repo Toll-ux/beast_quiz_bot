@@ -7,6 +7,7 @@ import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataU
 
 import jakarta.persistence.EntityManager;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,6 +44,11 @@ class JpaUserRepositoryTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @BeforeEach
+    void setUp() {
+        springDataRepo.deleteAll();
+    }
 
     @DisplayName("Поиск пользователя, пользователь существует")
     @Test
