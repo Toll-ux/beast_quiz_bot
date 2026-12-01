@@ -8,12 +8,13 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DataJpaTest
+@DataJpaTest(properties = "spring.datasource.url=jdbc:sqlite:file:answer_result_entity_test?mode=memory&cache=shared&foreign_keys=on")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 class AnswerResultEntityTest {
@@ -45,8 +46,17 @@ class AnswerResultEntityTest {
 
         selectedOption = question.getAnswers().get(0);
 
-        // Создаем сессию
-        session = new QuizSessionEntity();
+        // Создаем пользователя и сессию
+        UserEntity user = new UserEntity(1234L);
+
+        entityManager.persist(user);
+        entityManager.flush();
+
+        session = new QuizSessionEntity(
+                1L,
+                user,
+                LocalDateTime.of(2026, 12, 1, 15, 0)
+        );
 
         entityManager.persist(session);
         entityManager.flush();
@@ -57,6 +67,7 @@ class AnswerResultEntityTest {
                 question,
                 1
         );
+        ReflectionTestUtils.setField(sessionQuestion, "id", new QuizSessionQuestionId(session.getId(), question.getId()));
 
         entityManager.persist(sessionQuestion);
         entityManager.flush();
