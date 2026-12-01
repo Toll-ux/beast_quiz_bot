@@ -34,12 +34,14 @@ class SpringDataQuizRepositoryTest {
         return entityManager.persist(user);
     }
 
+    private long nextSessionId = 1L;
+
     private QuizSessionEntity createSession(
             UserEntity user,
             QuizStatus status
     ) {
         QuizSessionEntity session = new QuizSessionEntity(
-                null,
+                nextSessionId++,
                 user,
                 LocalDateTime.now()
         );
