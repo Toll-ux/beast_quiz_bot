@@ -36,7 +36,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DataJpaTest
+@DataJpaTest(properties = "spring.datasource.url=jdbc:sqlite:file:jpa_quiz_repository_test?mode=memory&cache=shared&foreign_keys=on")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 class JpaQuizRepositoryTest {
