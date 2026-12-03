@@ -1,14 +1,17 @@
-package best_quizbot.presentation;
+package best_quizbot.presentation.user_rest_controller.dto;
 
 
 import best_quizbot.application.*;
 import best_quizbot.application.port.QuestionRepository;
 import best_quizbot.application.port.QuizRepository;
 import best_quizbot.application.port.UserRepository;
+import best_quizbot.presentation.user_rest_controller.dto.request.AbortQuizRequest;
+import best_quizbot.presentation.user_rest_controller.dto.request.AnswerQuestionRequest;
+import best_quizbot.presentation.user_rest_controller.dto.request.FinishQuizRequest;
+import best_quizbot.presentation.user_rest_controller.dto.request.StartQuizRequest;
+import best_quizbot.presentation.user_rest_controller.dto.response.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import best_quizbot.presentation.dto.request.*;
-import best_quizbot.presentation.dto.response.*;
 import org.springframework.http.ResponseEntity;
 
 import java.time.Clock;
@@ -27,10 +30,10 @@ public class QuizRestController {
     }
 
     /// Инициализация перегрузка Quiz Application Service
-    QuizRestController(QuestionRepository questionRepository,
-                       QuizRepository quizRepository,
-                       UserRepository userRepository,
-                       Clock clock){
+    public QuizRestController(QuestionRepository questionRepository,
+                              QuizRepository quizRepository,
+                              UserRepository userRepository,
+                              Clock clock){
         QAS = new QuizApplicationService(
                 questionRepository,
                 quizRepository,

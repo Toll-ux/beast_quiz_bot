@@ -1,9 +1,15 @@
-package best_quizbot.presentation;
+package best_quizbot.presentation.user_rest_controller;
 
 import best_quizbot.application.FakeQuestionRepo;
 import best_quizbot.application.FakeQuizRepo;
 import best_quizbot.application.FakeUserRepo;
 
+import best_quizbot.presentation.user_rest_controller.dto.QuizRestController;
+import best_quizbot.presentation.user_rest_controller.dto.request.AbortQuizRequest;
+import best_quizbot.presentation.user_rest_controller.dto.request.AnswerQuestionRequest;
+import best_quizbot.presentation.user_rest_controller.dto.request.FinishQuizRequest;
+import best_quizbot.presentation.user_rest_controller.dto.request.StartQuizRequest;
+import best_quizbot.presentation.user_rest_controller.dto.response.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import best_quizbot.domain.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,8 +22,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import best_quizbot.presentation.dto.request.*;
-import best_quizbot.presentation.dto.response.*;
 
 import java.time.Clock;
 import java.time.Instant;
