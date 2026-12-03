@@ -22,7 +22,7 @@
         <junit.version>5.12.2 </junit.version>
     </properties>
 
-    <artifactId>backend-rest-client</artifactId>
+    <artifactId>user-backend-rest-client</artifactId>
 
     <dependencies>
         <dependency>
