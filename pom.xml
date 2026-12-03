@@ -35,8 +35,10 @@
     <!--    Перечисление вложенных модулей-->
     <modules>
         <module>backend</module>
-        <module>backend-rest-client</module>
-        <module>client</module>
+        <module>user-backend-rest-client</module>
+        <module>user-client</module>
+        <module>admin-backend-rest-client</module>
+        <module>admin-client</module>
     </modules>
 
 </project>
