@@ -35,7 +35,18 @@ public class StartQuiz
      *
      * @param telegramId - id юзера
      * @param questionsCount - количество вопросов
-     * @return true, если создали новый квиз и соответствующую сессию, иначе - false.
+     * @return true, если создали новый квиз и соответствующую сессию,
+     *               иначе - false.
+     * @throws IllegalArgumentException если telegramId некорректен;
+     *                                  если totalScore при создании
+     *                                  нового пользователя некорректен
+     * @throws NullPointerException если username или nickname
+     *                              при создании нового пользователя равны null
+     * @throws IllegalStateException если список вопросов при создании нового Quiz
+     *                               равен null или пуст;
+     *                               если была попытка начать Quiz,
+     *                               который НЕ в статусе NOT_STARTED
+     *
      */
     public boolean execute(long telegramId, int questionsCount)
     {
@@ -43,15 +54,22 @@ public class StartQuiz
             throw new IllegalArgumentException("Telegram id must be positive");
 
         // Проверяем, есть ли юзер в репозитории. Если нет - создаем
-        Optional<User> maybeUser = userRepository.findUserByTelegramId(telegramId);
+        Optional<User> maybeUser =
+                userRepository.findUserByTelegramId(telegramId);
         if (maybeUser.isEmpty())
         {
-            User newUser = new User(telegramId, "@Anonymous", "Anonymous", 0);
+            User newUser = new User(
+                    telegramId,
+                    "@Anonymous",
+                    "Anonymous",
+                    0
+            );
             userRepository.saveUserInfo(newUser);
         }
 
         // Проверяем, есть ли у юзера незаконченный квиз. Если есть, новый не создаем
-        Optional<QuizSession> maybeLastQuizSession = quizRepository.findQuizSessionByTelegramId(telegramId);
+        Optional<QuizSession> maybeLastQuizSession =
+                quizRepository.findQuizSessionByTelegramId(telegramId);
         if (maybeLastQuizSession.isPresent())
         {
             QuizSession lastQuizSession = maybeLastQuizSession.get();
@@ -74,7 +92,8 @@ public class StartQuiz
             throw new IllegalArgumentException("questionCount must be positive");
         }
         // ищем вопросы
-        List<Question> questions = questionRepository.findRandomQuestions(questionsCount);
+        List<Question> questions =
+                questionRepository.findRandomQuestions(questionsCount);
         if (questions == null || questions.isEmpty()) {
             throw new IllegalStateException("question list is empty");
         }
@@ -86,7 +105,8 @@ public class StartQuiz
         // квиз + id юзера + id сессии -> сессия
         int sessionId = generateSessionId();
         LocalDateTime now = LocalDateTime.now(clock);
-        QuizSession quizSession = new QuizSession(sessionId, telegramId, quiz, now);
+        QuizSession quizSession =
+                new QuizSession(sessionId, telegramId, quiz, now);
 
         // сохраняем сессию
         quizRepository.saveQuizSession(quizSession);
@@ -99,6 +119,8 @@ public class StartQuiz
      */
     public int generateSessionId()
     {
-        return (int) ((clock.millis() % Integer.MAX_VALUE) & 0x7FFFFFFF);
+        return (int) (
+                (clock.millis() % Integer.MAX_VALUE) & 0x7FFFFFFF
+        );
     }
 }
