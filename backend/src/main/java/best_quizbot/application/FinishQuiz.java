@@ -89,6 +89,8 @@ public class FinishQuiz
      * @param session - Квиз-сессия юзера
      * @param quiz - квиз
      * @return FinishQuizResult - id сессии, счет квиза, счет очков юзера
+     * @throws IllegalStateException если пользователь не найден
+     * @throws IllegalArgumentException если score за сессию < 0
      */
     private FinishQuizResult persistAndReport(QuizSession session, Quiz quiz)
     {

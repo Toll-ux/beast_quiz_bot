@@ -39,6 +39,12 @@ public class UserMapper {
 
     /**
      * Преобразует UserEntity из БД в Domain User.
+     * @param entity - JPA сущность User
+     * @return null если entity = null
+     *              иначе User
+     * @throws IllegalArgumentException если telegramId или totalScore некорректные
+     * @throws NullPointerException если username или nickname равны null
+     * @throws IllegalStateException при попытке повторно назначить user статус ADMIN
      */
     public User toDomain(UserEntity entity) {
         if (entity == null)

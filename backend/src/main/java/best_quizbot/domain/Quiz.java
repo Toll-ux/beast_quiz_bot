@@ -9,6 +9,7 @@ public class Quiz {
     private final List<Question> questions;
     /** Индекс в массиве вопросов, на котором сейчас пользователь*/
     private int currentQuestionIndex;
+    /** Счет, набранный за этот квиз */
     private int score;
     private QuizStatus status;
 
@@ -17,12 +18,14 @@ public class Quiz {
      *
      * @param questions список подготовленных вопросов
      *
-     * @throws IllegalArgumentException если список вопросов пустой
-     * @throws NullPointerException если список null
+     * @throws IllegalArgumentException если questions пустой
+     * @throws NullPointerException если questions = null
      */
     public Quiz(List<Question> questions) {
-        if (questions == null) throw new NullPointerException("Question list can not be null");
-        if (questions.isEmpty()) throw new IllegalArgumentException("Question list is empty");
+        if (questions == null)
+            throw new NullPointerException("Question list can not be null");
+        if (questions.isEmpty())
+            throw new IllegalArgumentException("Question list is empty");
 
         this.questions = List.copyOf(questions);
         this.status = QuizStatus.NOT_STARTED;
@@ -76,35 +79,47 @@ public class Quiz {
         status = QuizStatus.ABORTED;
     }
 
-    /**Функция проверяет ответ на вопрос.
-     * Она создает копию текущего вопроса и сверят у него ответ.
-     * Прибавляет очки за каждый правильный ответ
+    /**Проверяет ответ пользователя на текущий вопрос.
+     * Создает копию текущего вопроса и сверяет у него ответ.
+     * При правильном ответе начисляет очки.
      *
-     * @param selectedAnswers индексы в списке вопросов
+     * @param selectedAnswers индексы выбранных вариантов ответа
+     * @throws NullPointerException если selectedAnswers равен null
+     * @throws IllegalArgumentException если selectedAnswers пуст;
+     *                                  если selectedAnswers содержит индекс за пределами списка ответов
      * @throws IllegalStateException если статус квиза не IN_PROGRESS
-     * @throws NullPointerException если переданный ответ null
-     * @throws IllegalArgumentException если переданный ответ пустой
-     * @return класс с правильным ответом и данными ответами
+     * @throws IndexOutOfBoundsException если индекс рассматриваемого вопроса
+     *                                   выходит за пределы списка вопросов в квизе
+     * @return AnswerResult - результат ответа, данные ответы и правильные ответы
      */
     public AnswerResult submitAnswer(Set<Integer> selectedAnswers) {
         if (selectedAnswers == null)
-            throw new NullPointerException("Selected Answers can not be null");
+            throw new NullPointerException(
+                    "Selected Answers can not be null"
+            );
 
         if (selectedAnswers.isEmpty())
-            throw new IllegalArgumentException("Selected answers must not be Empty");
+            throw new IllegalArgumentException(
+                    "Selected answers must not be Empty"
+            );
 
         if (status != QuizStatus.IN_PROGRESS)
             throw new IllegalStateException("Quiz is not in progress");
 
-
         if (currentQuestionIndex > questions.size())
-            throw new ArrayIndexOutOfBoundsException(
-                    String.format("Question Index is out of range: %d > %d",currentQuestionIndex, questions.size()));
+            throw new IndexOutOfBoundsException(
+                    String.format(
+                            "Question Index is out of range: %d > %d",
+                            currentQuestionIndex,
+                            questions.size())
+            );
 
 
         Question question = questions.get(currentQuestionIndex);
 
-        boolean correct = question.isCorrectAnswer(Set.copyOf(selectedAnswers));
+        boolean correct = question.isCorrectAnswer(
+                Set.copyOf(selectedAnswers)
+        );
 
         if (correct) {
             score += calcScore();
@@ -125,8 +140,10 @@ public class Quiz {
     /**Функция инкрементирует индекс в массиве вопросов
      * @throws IllegalStateException если статус квиза не IN_PROGRESS
      *
-     *@see submitAnswer WARNING решен, но надо иметь это ввиду
-     * WARNING: инкрементирует, даже если массив закончился, возможен выход за границы массива
+     *@see submitAnswer
+     * в AnswerQuestion WARNING решен, но надо иметь это ввиду
+     * WARNING: инкрементирует, даже если массив закончился,
+     * возможен выход за границы массива
      */
     public void nextQuestion() {
         if (status != QuizStatus.IN_PROGRESS) {

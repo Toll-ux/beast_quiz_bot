@@ -27,9 +27,17 @@ public class AnswerQuestion
      * @param selectedAnswers
      * @return возвращает по текущему вопросу: 1) правильный ли ответ, 2) список правильных ответов;
      * по квизу: 3) текущее число очков, набранное за квиз, 4) завершен ли квиз.
-     * 
-     * @throws IllegalStateException если у юзера нет активного квиза, 
-     *                               если вопрос, на который ожидался ответ не совпадает с переданным методу 
+     *
+     * @throws IllegalArgumentException если telegramId или questionId некорректны;
+     *                                  если selectedAnswers пуст;
+     *                                  если selectedAnswers содержит индекс за пределами списка ответов
+     * @throws NullPointerException если selectedAnswers равен null
+     * @throws IllegalStateException если у юзера нет активного квиза;
+     *                               если вопрос, на который ожидался ответ не совпадает
+     *                               с переданным методу;
+     *                               если статус квиза не IN_PROGRESS
+     * @throws IndexOutOfBoundsException если индекс рассматриваемого вопроса выходит
+     *                                   за пределы списка вопросов в квизе
      */
     public AnswerQuestionResult execute(long telegramId, int questionId, Set<Integer> selectedAnswers)
     {
@@ -39,9 +47,14 @@ public class AnswerQuestion
         if (questionId <= 0)
             throw new IllegalArgumentException("Question id must be positive");
 
-        if (selectedAnswers == null || selectedAnswers.isEmpty())
-            throw new IllegalArgumentException("selectedAnswers must not be Empty");
-
+        if (selectedAnswers == null)
+            throw new NullPointerException(
+                    "Selected Answers can not be null"
+            );
+        if (selectedAnswers.isEmpty())
+            throw new IllegalArgumentException(
+                    "Selected answers must not be Empty"
+            );
         /* Ищем текущую сессию */
         QuizSession session = quizRepository.findQuizSessionByTelegramId(telegramId)
             .orElseThrow( () -> new IllegalStateException("No active quiz for user with tg id: " + telegramId) );
