@@ -34,6 +34,10 @@ public class UserMapper {
             entity.becomeAdmin();
         }
 
+        if (!user.isUserReal()) {
+            entity.setUserReal(false);
+        }
+
         return entity;
     }
 
@@ -48,7 +52,8 @@ public class UserMapper {
                 entity.getTelegram_id(),
                 entity.getUsername(),
                 entity.getNickname(),
-                entity.getTotalScore()
+                entity.getTotalScore(),
+                entity.isUserReal()
         );
 
         if (entity.getPermissions() == UserPermissions.ADMIN) {
@@ -58,13 +63,14 @@ public class UserMapper {
         return user;
     }
 
-    public void updateEntity(User user, UserEntity entity) {
+    public void updateEntity(User user, UserEntity entity) throws IllegalArgumentException {
         if (user == null || entity == null)
             throw new IllegalArgumentException("User and Entity must not be null");
 
         entity.setUsername(user.getUsername());
         entity.setNickname(user.getNickname());
         entity.setTotalScore(user.getTotalScore());
+        entity.setUserReal(user.isUserReal());
 
         if (user.isUserAdmin()) {
             entity.setPermissions(UserPermissions.ADMIN);
