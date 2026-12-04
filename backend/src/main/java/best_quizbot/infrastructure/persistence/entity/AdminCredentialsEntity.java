@@ -24,9 +24,8 @@ public class AdminCredentialsEntity {
     /// Required by JPA
     protected AdminCredentialsEntity() {}
 
-    public AdminCredentialsEntity(Long userId, UserEntity user, String passwordHash) {
+    public AdminCredentialsEntity(Long userId, String passwordHash) {
         this.userId = userId;
-        this.user = user;
         this.passwordHash = passwordHash;
     }
 
@@ -46,11 +45,4 @@ public class AdminCredentialsEntity {
         this.passwordHash = passwordHash;
     }
 
-    public UserEntity getUser() {
-        return user;
-    }
-
-    public void setUser(UserEntity user) {
-        this.user = user;
-    }
 }
