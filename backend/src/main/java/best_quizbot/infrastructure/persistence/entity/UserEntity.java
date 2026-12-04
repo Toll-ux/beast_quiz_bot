@@ -43,9 +43,6 @@ public class UserEntity {
     protected UserEntity(){}
 
     public UserEntity(long telegramId) {
-        if (telegramId <= 0)
-            throw new IllegalArgumentException("Telegram id must be positive");
-
         this.telegramId = telegramId;
     }
 
@@ -79,7 +76,7 @@ public class UserEntity {
         return isUserReal;
     }
 
-    // Setters
+// Setters
 
     public void setUsername(String username) {
         if (username == null)
@@ -116,6 +113,10 @@ public class UserEntity {
             throw new IllegalArgumentException("Permissions must not be null");
 
         this.permissions = permissions;
+    }
+
+    public void setUserReal(boolean userReal){
+        isUserReal = userReal;
     }
 
     /**Функция делает юзера админом. Без проверок
