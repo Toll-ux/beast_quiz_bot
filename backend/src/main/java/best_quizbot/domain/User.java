@@ -2,8 +2,9 @@ package best_quizbot.domain;
 
 /**Domain - Юзер*/
 public class User {
-    /**Идентификатор тг: 10 значное число или меньше, уникальное для любого пользователя и бота*/
-    public final long telegramId;
+    /**Идентификатор тг: 10 значное число или меньше, уникальное для любого пользователя и бота
+     * может быть null если юзер не реальный*/
+    public final Long telegramId;
     /**Имя пользователя (имя с @)
      *  может быть null*/
     private String username;
@@ -14,20 +15,28 @@ public class User {
     private int totalScore;
     /**Статус пользователя*/
     private UserPermissions permissions;
+    /**Флаг, указывающий, является ли пользователь реальным (не ботом)*/
+    private final boolean isUserReal;
 
     /** Перегруженный конструктор создает объект и проверяет корректность telegramId и id.
      * Можно на этих полях или на всех
      *
-     * @throws IllegalArgumentException если id, telegramId, или счет неверные
+     * @throws IllegalArgumentException если telegramId = null и юзер реальный
+     * @throws IllegalArgumentException если telegramId, или счет неверные
      * @throws NullPointerException если username или nickname null
      */
-    public User(long telegramId) {
+    public User(Long telegramId) {
         this(telegramId, "", "", 0);
     }
 
 
-    public User(long telegramId, String username, String nickname, int totalScore) {
-        if (telegramId <= 0) throw new IllegalArgumentException("Telegram id must be positive");
+    public User(Long telegramId, String username, String nickname, int totalScore) {
+        this(telegramId, username, nickname, totalScore, true);
+    }
+
+    public User(Long telegramId, String username, String nickname, int totalScore, boolean isUserReal) {
+        if (telegramId == null && !isUserReal) throw new IllegalArgumentException("Telegram id must not be null");
+        if (isUserReal && telegramId <= 0) throw new IllegalArgumentException("Telegram id must be positive");
         if (totalScore < 0)
             throw new IllegalArgumentException("Score cannot be negative");
         if (username == null) throw new IllegalArgumentException("Username must not be null");
@@ -38,6 +47,7 @@ public class User {
         this.nickname = nickname;
         this.totalScore = totalScore;
         this.permissions = UserPermissions.NORMAL_PLAYER;
+        this.isUserReal = isUserReal;
     }
 
     public User(User other) {
@@ -46,6 +56,7 @@ public class User {
         this.nickname = other.nickname;
         this.totalScore = other.totalScore;
         this.permissions = other.permissions;
+        this.isUserReal = other.isUserReal;
     }
 
     public String getUsername() {
@@ -111,5 +122,9 @@ public class User {
 
     public boolean isUserNormalPlayer(){
         return permissions == UserPermissions.NORMAL_PLAYER;
+    }
+
+    public boolean isUserReal() {
+        return isUserReal;
     }
 }
