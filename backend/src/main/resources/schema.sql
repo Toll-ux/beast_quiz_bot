@@ -96,3 +96,40 @@ CREATE TABLE IF NOT EXISTS answer_results (
     FOREIGN KEY (question_id, selected_option_id) REFERENCES question_answers (question_id, id) ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE
 )@@
 
+
+CREATE TABLE  IF NOT EXISTS admin_credentials (
+    user_id integer PRIMARY KEY,
+-- password_hash хранится в виде хеша
+-- триггер создает строку с NULL, если пароль ещё не задан (при повышении до ADMIN)
+-- NULL - промежуточное состояние, когда пароль ещё не задан.
+    password_hash text TEXT,
+    password_updated_at text TEXT,
+    failed_login_attempts integer NOT NULL DEFAULT 0,
+    locked_until text,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+)@@
+
+-- При повышении: создаём строку с password_hash = NULL (пароль ещё не задан)
+CREATE TRIGGER IF NOT EXISTS trg_create_admin_credentials_on_promote
+AFTER UPDATE OF role ON users
+    WHEN NEW.role = 'ADMIN' AND OLD.role != 'ADMIN'
+BEGIN
+INSERT INTO admin_credentials (user_id, password_hash, password_updated_at, failed_login_attempts)
+VALUES (NEW.id, NULL, NULL, 0);
+END;@@
+
+-- При разжаловании: убираем credentials, чтобы не оставался старый хеш пароля
+CREATE TRIGGER IF NOT EXISTS trg_delete_admin_credentials_on_demote
+    AFTER UPDATE OF role ON users
+    WHEN NEW.role != 'ADMIN' AND OLD.role = 'ADMIN'
+BEGIN
+DELETE FROM admin_credentials WHERE user_id = OLD.id;
+END;@@
+
+-- Защита с другой стороны: нельзя вставить credentials юзеру, который не ADMIN
+CREATE TRIGGER IF NOT EXISTS trg_admin_credentials_requires_admin_role
+    BEFORE INSERT ON admin_credentials
+    WHEN (SELECT role FROM users WHERE id = NEW.user_id) != 'ADMIN'
+BEGIN
+SELECT RAISE(ABORT, 'admin_credentials requires users.role = ADMIN');
+END;@@

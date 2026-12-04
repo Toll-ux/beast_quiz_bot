@@ -58,6 +58,15 @@ Table users {
     Note: 'У пользователя есть внутренний id, поэтому сессии и ответы не зависят напрямую от Telegram ID. Фейковые пользователи определяются is_user_real = 0.'
 }
 
+Table admin_credentials {
+    user_id integer [pk, not null, note: 'FK на users.id. Строка существует только для role = ADMIN — проверить это в миграции, DBML не умеет cross-table CHECK (аналогично пункту 2 в начале файла).']
+    password_hash text [note: 'Хранится в виде хеша. NULL, если пароль ещё не задан (при повышении до ADMIN).']
+    password_updated_at text [note: 'Время последнего обновления пароля в формате ISO-8601. NULL, если пароль ещё не задан (при повышении до ADMIN).']
+    failed_login_attempts integer [not null, default: 0]
+    locked_until text [note: 'NULL, если аккаунт не заблокирован.']
+}
+Ref: admin_credentials.user_id > users.id [delete: cascade]
+
 Table questions {
     id integer [pk, increment, not null, note: 'Идентификатор вопроса.']
     text text [not null, note: 'Текст вопроса, показываемый пользователю.']
