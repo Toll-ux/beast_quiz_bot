@@ -436,7 +436,7 @@ public class QuizApplicationServiceTest {
 
         // Топ 10 не пуст, но искомого пользователя нет.
         userRepo.saveUserInfo(
-                new User(30, "@other_user", "OtherUser", 50)
+                new User(30L, "@other_user", "OtherUser", 50)
         );
 
         IllegalStateException thrown = assertThrows(

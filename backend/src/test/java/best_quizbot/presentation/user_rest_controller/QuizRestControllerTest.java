@@ -54,8 +54,8 @@ class QuizRestControllerTest {
         quizRepo = new FakeQuizRepo();
         clock = Clock.fixed(Instant.parse("2026-11-08T12:00:00Z"), ZoneId.of("UTC"));
 
-        userRepo.saveUserInfo(new User(12345, "@Alice", "Alice", 100));
-        userRepo.saveUserInfo(new User(67890, "@Bob", "Bob", 200));
+        userRepo.saveUserInfo(new User(12345L, "@Alice", "Alice", 100));
+        userRepo.saveUserInfo(new User(67890L, "@Bob", "Bob", 200));
 
         controller = new QuizRestController(questionRepo, quizRepo, userRepo, clock);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();

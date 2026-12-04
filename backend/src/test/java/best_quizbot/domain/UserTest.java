@@ -40,7 +40,7 @@ class UserTest {
     @Test
     void ConstructorZeroTgId(){
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
-                new User(0));
+                new User(0L));
         assertEquals("Telegram id must be positive", thrown.getMessage());
     }
 
@@ -49,7 +49,7 @@ class UserTest {
     @Test
     void ConstructorNegativeTgId(){
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
-            new User(-100));
+            new User(-100L));
 
         assertEquals("Telegram id must be positive", thrown.getMessage());
     }
@@ -264,7 +264,7 @@ class UserTest {
     @Test
     void copyUserNull(){
         assertThrows(NullPointerException.class, () -> {
-                new User(null);
+                new User((Long) null);
         });
     }
 }
