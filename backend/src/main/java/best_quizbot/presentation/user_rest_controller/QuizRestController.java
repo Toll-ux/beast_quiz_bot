@@ -1,4 +1,4 @@
-package best_quizbot.presentation.user_rest_controller.dto;
+package best_quizbot.presentation.user_rest_controller;
 
 
 import best_quizbot.application.*;
