@@ -281,9 +281,9 @@ class JpaUserRepositoryTest {
     @DisplayName("Таблица лидеров сортируется по убыванию очков")
     @Test
     void findTopTenSortsByScoreDescending() {
-        repository.saveUserInfo(new User(11, "@a", "Alice", 100));
-        repository.saveUserInfo(new User(22, "@b", "Bob", 300));
-        repository.saveUserInfo(new User(33, "@c", "Robin", 200));
+        repository.saveUserInfo(new User(11L, "@a", "Alice", 100));
+        repository.saveUserInfo(new User(22L, "@b", "Bob", 300));
+        repository.saveUserInfo(new User(33L, "@c", "Robin", 200));
 
         List<LeaderboardEntry> result = repository.findTopTen();
 
@@ -295,8 +295,8 @@ class JpaUserRepositoryTest {
     @DisplayName("Места в таблице начинаются с первого")
     @Test
     void findTopTenRanksStartFromOne() {
-        repository.saveUserInfo(new User(11, "@a", "Alice", 100));
-        repository.saveUserInfo(new User(22, "@b", "Bob", 300));
+        repository.saveUserInfo(new User(11L, "@a", "Alice", 100));
+        repository.saveUserInfo(new User(22L, "@b", "Bob", 300));
 
         List<LeaderboardEntry> result = repository.findTopTen();
 
@@ -327,9 +327,9 @@ class JpaUserRepositoryTest {
     @DisplayName("При одинаковом количестве очков сортировка идёт по Telegram ID")
     @Test
     void findTopTenSortsByTelegramIdWhenScoresEqual() {
-        repository.saveUserInfo(new User(33, "@c", "Charlie", 100));
-        repository.saveUserInfo(new User(11, "@a", "Alice", 100));
-        repository.saveUserInfo(new User(22, "@b", "Bob", 100));
+        repository.saveUserInfo(new User(33L, "@c", "Charlie", 100));
+        repository.saveUserInfo(new User(11L, "@a", "Alice", 100));
+        repository.saveUserInfo(new User(22L, "@b", "Bob", 100));
 
         List<LeaderboardEntry> result = repository.findTopTen();
 
@@ -341,9 +341,9 @@ class JpaUserRepositoryTest {
     @DisplayName("Поиск ближайших игроков существующего пользователя")
     @Test
     void findUserAndClosestExistingUser() {
-        repository.saveUserInfo(new User(11, "@a", "Alice", 100));
-        repository.saveUserInfo(new User(33, "@c", "Robin", 200));
-        repository.saveUserInfo(new User(22, "@b", "Bob", 300));
+        repository.saveUserInfo(new User(11L, "@a", "Alice", 100));
+        repository.saveUserInfo(new User(33L, "@c", "Robin", 200));
+        repository.saveUserInfo(new User(22L, "@b", "Bob", 300));
 
         List<LeaderboardEntry> result =
                 repository.findUserAndClosest(33);
@@ -370,9 +370,9 @@ class JpaUserRepositoryTest {
     @DisplayName("Поиск ближайших игроков пользователя на первом месте")
     @Test
     void findUserAndClosestFirstUser() {
-        repository.saveUserInfo(new User(11, "@a", "Alice", 100));
-        repository.saveUserInfo(new User(33, "@c", "Robin", 200));
-        repository.saveUserInfo(new User(22, "@b", "Bob", 300));
+        repository.saveUserInfo(new User(11L, "@a", "Alice", 100));
+        repository.saveUserInfo(new User(33L, "@c", "Robin", 200));
+        repository.saveUserInfo(new User(22L, "@b", "Bob", 300));
 
         List<LeaderboardEntry> result =
                 repository.findUserAndClosest(22);
@@ -385,12 +385,12 @@ class JpaUserRepositoryTest {
     @DisplayName("Поиск ближайших игроков пользователя на последнем месте")
     @Test
     void findUserAndClosestLastUser() {
-        repository.saveUserInfo(new User(11, "@a", "Alice", 100));
-        repository.saveUserInfo(new User(33, "@c", "Robin", 200));
-        repository.saveUserInfo(new User(22, "@b", "Bob", 300));
+        repository.saveUserInfo(new User(11L, "@a", "Alice", 100));
+        repository.saveUserInfo(new User(33L, "@c", "Robin", 200));
+        repository.saveUserInfo(new User(22L, "@b", "Bob", 300));
 
         List<LeaderboardEntry> result =
-                repository.findUserAndClosest(11);
+                repository.findUserAndClosest(11L);
 
         assertEquals(2, result.size());
         assertEquals("Robin", result.get(0).nickname());
