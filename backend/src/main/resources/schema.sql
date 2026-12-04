@@ -103,9 +103,6 @@ CREATE TABLE  IF NOT EXISTS admin_credentials (
 -- триггер создает строку с NULL, если пароль ещё не задан (при повышении до ADMIN)
 -- NULL - промежуточное состояние, когда пароль ещё не задан.
     password_hash text TEXT,
-    password_updated_at text TEXT,
-    failed_login_attempts integer NOT NULL DEFAULT 0,
-    locked_until text,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 )@@
 
@@ -114,8 +111,8 @@ CREATE TRIGGER IF NOT EXISTS trg_create_admin_credentials_on_promote
 AFTER UPDATE OF role ON users
     WHEN NEW.role = 'ADMIN' AND OLD.role != 'ADMIN'
 BEGIN
-INSERT INTO admin_credentials (user_id, password_hash, password_updated_at, failed_login_attempts)
-VALUES (NEW.id, NULL, NULL, 0);
+INSERT INTO admin_credentials (user_id, password_hash)
+VALUES (NEW.id, NULL);
 END;@@
 
 -- При разжаловании: убираем credentials, чтобы не оставался старый хеш пароля
