@@ -35,8 +35,9 @@ public class User {
     }
 
     public User(Long telegramId, String username, String nickname, int totalScore, boolean isUserReal) {
-        if (telegramId == null && !isUserReal) throw new IllegalArgumentException("Telegram id must not be null");
-        if (isUserReal && telegramId <= 0) throw new IllegalArgumentException("Telegram id must be positive");
+        if (isUserReal && telegramId == null) throw new IllegalArgumentException("Telegram id must not be null for real user");
+        if (!isUserReal && telegramId != null) throw new IllegalArgumentException("Telegram id must be null for fake user");
+        if (isUserReal && telegramId <= 0) throw new IllegalArgumentException("Telegram id must be positive for real user");
         if (totalScore < 0)
             throw new IllegalArgumentException("Score cannot be negative");
         if (username == null) throw new IllegalArgumentException("Username must not be null");
