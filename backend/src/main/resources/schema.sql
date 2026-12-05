@@ -102,7 +102,7 @@ CREATE TABLE  IF NOT EXISTS admin_credentials (
 -- password_hash хранится в виде хеша
 -- триггер создает строку с NULL, если пароль ещё не задан (при повышении до ADMIN)
 -- NULL - промежуточное состояние, когда пароль ещё не задан.
-    password_hash text TEXT,
+    password_hash text,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 )@@
 
