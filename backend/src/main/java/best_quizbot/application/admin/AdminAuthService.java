@@ -95,4 +95,30 @@ public class AdminAuthService {
     public void logout(String token) {
         adminSessionRepo.deleteSession(token);
     }
+
+    /**
+     * Устанавливает пароль в первый раз, пока он ещё не задан (password_hash == null).
+     * Авторизацией этого действия служит сам факт, что пароль не задан — отдельного токена
+     * не требуется, поэтому вызвать может любой, кто знает telegramId. Это осознанный риск:
+     * между promoteToAdmin и первым login есть окно, в которое кто угодно, узнавший telegramId
+     * нового админа, может его "забрать" раньше.
+     *
+     * @param telegramId telegramId админа
+     * @param rawPassword сырой пароль, будет хеширован перед сохранением
+     * @throws AdminAuthenticationException если telegramId не найден среди админов,
+     *         либо пароль уже был установлен ранее
+     */
+    public void setInitialPassword(long telegramId, String rawPassword) throws AdminAuthenticationException {
+        if (rawPassword == null || rawPassword.isBlank())
+            throw new AdminAuthenticationException("Can't handle such a stupidity");
+
+        AdminCredentials credentials = adminCredentialsRepo.findCredentialsByTelegramId(telegramId)
+                .orElseThrow(() -> new AdminAuthenticationException("Cant find admin by telegramId"));
+
+        if (credentials.getPasswordHash() != null) {
+            throw new AdminAuthenticationException("Password is already set for this admin");
+        }
+
+        adminCredentialsRepo.savePasswordHash(telegramId, passwordEncoder.encode(rawPassword));
+    }
 }

@@ -3,6 +3,7 @@ package best_quizbot.presentation.admin_rest_controller;
 import best_quizbot.application.admin.AdminAuthenticationException;
 import best_quizbot.application.admin.AdminService;
 import best_quizbot.presentation.admin_rest_controller.dto.request.AdminLoginRequest;
+import best_quizbot.presentation.admin_rest_controller.dto.request.SetPasswordRequest;
 import best_quizbot.presentation.admin_rest_controller.dto.response.AdminLoginResponse;
 import best_quizbot.presentation.admin_rest_controller.dto.response.ErrorResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,9 +38,6 @@ public class AdminAuthController {
         try {
             token = adminService.login(attempt.telegramId(), attempt.password());
         } catch (AdminAuthenticationException e) {
-            /// Специально дженерик-сообщение, не e.getMessage(): "неверный telegramId"
-            /// и "неверный пароль" не должны различаться в ответе - иначе можно перебором
-            /// узнать, какие telegramId вообще существуют как админы.
             return ResponseEntity.status(401).body(new ErrorResponse("Invalid telegramId or password"));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
@@ -62,6 +60,26 @@ public class AdminAuthController {
             return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
         }
         adminService.logout(token);
+        return ResponseEntity.ok().build();
+    }
+
+    /** /admin/auth/set-password - POST запрос. Установка пароля в первый раз (пока он
+     * == null у данного админа). Без заголовка Authorization - сессии ещё нет.
+     *
+     * @param request - SetPasswordRequest {"telegramId": 12345, "password": "..."}
+     * @return response - ResponseEntity<Void>, 200 при успехе
+     */
+    @PostMapping("/set-password")
+    public ResponseEntity<?> setPassword(@RequestBody SetPasswordRequest request) {
+        try {
+            adminService.setInitialPassword(request.telegramId(), request.password());
+        } catch (AdminAuthenticationException e) {
+            return ResponseEntity.status(401).body(
+                    e.getMessage().contains("stup") ? new ErrorResponse(e.getMessage()) :
+                            new ErrorResponse("Cannot set password for this telegramId") );
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
+        }
         return ResponseEntity.ok().build();
     }
 }

@@ -64,6 +64,19 @@ public class AdminService {
         adminAuth.logout(token);
     }
 
+    /**
+     * Устанавливает пароль в первый раз (пока password_hash == null у этого админа).
+     * Без токена сессии — её ещё не может быть, раз пароль ещё не задан.
+     *
+     * @param telegramId telegramId админа
+     * @param rawPassword новый пароль
+     * @throws AdminAuthenticationException если telegramId не найден среди админов,
+     *         либо пароль уже был установлен ранее
+     */
+    public void setInitialPassword(long telegramId, String rawPassword) throws AdminAuthenticationException {
+        adminAuth.setInitialPassword(telegramId, rawPassword);
+    }
+
     /**CRUD operations for users*/
 
     /**
