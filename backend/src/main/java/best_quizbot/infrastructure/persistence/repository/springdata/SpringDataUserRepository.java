@@ -13,6 +13,8 @@ public interface SpringDataUserRepository
 
     Optional<UserEntity> findByTelegramId(long telegramId);
 
+    Optional<UserEntity> findById(long userId);
+
     boolean existsByTelegramId(long telegramId);
 
     void deleteByTelegramId(long telegramId);
