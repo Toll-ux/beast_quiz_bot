@@ -74,4 +74,25 @@ public class QuestionMapper {
                 .map(this::toDomain)
                 .toList();
     }
+
+    /**
+     * Переносит изменения доменного вопроса в уже существующую сущность.
+     * Старые варианты ответа удаляются (orphanRemoval), новые добавляются через addAnswer,
+     * чтобы у них была верная обратная ссылка на эту же сущность вопроса.
+     *
+     * @param questionEntity существующая сущность вопроса, которую нужно обновить
+     * @param question доменная модель вопроса с новыми данными
+     */
+    public void updateQuestion(QuestionEntity questionEntity, Question question) {
+        questionEntity.setText(question.text());
+
+        questionEntity.clearAnswers();
+        for (int i = 0; i < question.answers().size(); i++) {
+            questionEntity.addAnswer(
+                    i,
+                    question.answers().get(i),
+                    question.correctAnswerIndexes().contains(i)
+            );
+        }
+    }
 }
