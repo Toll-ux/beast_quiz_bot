@@ -1,0 +1,96 @@
+package best_quizbot.application.admin;
+
+import best_quizbot.application.port.AdminCredentialsRepository;
+import best_quizbot.application.port.AdminSessionRepository;
+import best_quizbot.domain.AdminCredentials;
+import best_quizbot.domain.AdminSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+/**
+ * Сервис аутентификации администратора: проверка telegramId+пароль, выдача и проверка
+ * сессионного токена, logout. Не знает ничего про CRUD вопросов/юзеров — это AdminService.
+ * AdminService зависит от этого сервиса
+ */
+public class AdminAuthService {
+
+    /**Время жизни сессии и шаг скользящего окна*/
+    private static final long SESSION_TTL_MINUTES = 30;
+
+    private final AdminSessionRepository adminSessionRepo;
+    private final AdminCredentialsRepository adminCredentialsRepo;
+    private final PasswordEncoder passwordEncoder;
+    private final Clock clock;
+
+    public AdminAuthService(
+            AdminSessionRepository adminSessionRepo,
+            AdminCredentialsRepository adminCredentialsRepo,
+            PasswordEncoder passwordEncoder,
+            Clock clock
+    ) {
+        this.adminSessionRepo = adminSessionRepo;
+        this.adminCredentialsRepo = adminCredentialsRepo;
+        this.passwordEncoder = passwordEncoder;
+        this.clock = clock;
+    }
+
+    /**
+     * Проверяет telegramId+пароль и, если они верны, создаёт новую сессию.
+     *
+     * @param telegramId telegramId админа
+     * @param rawPassword сырой (не хешированный) пароль
+     * @return токен новой сессии — клиент должен слать его в последующих запросах
+     * @throws AdminAuthenticationException если telegramId не найден среди админов,
+     *         пароль ещё не задан (null password_hash — см. setPassword) или пароль не совпал
+     */
+    public String login(long telegramId, String rawPassword) throws AdminAuthenticationException {
+        AdminCredentials credentials = adminCredentialsRepo.findCredentialsByTelegramId(telegramId)
+                .orElseThrow(() -> new AdminAuthenticationException("Cant find admin by telegramId"));
+
+        if (credentials.getPasswordHash() == null) {
+            throw new AdminAuthenticationException("Password is not set yet for this admin");
+        }
+        if (!passwordEncoder.matches(rawPassword, credentials.getPasswordHash())) {
+            throw new AdminAuthenticationException("Password didnt match");
+        }
+
+        String token = UUID.randomUUID().toString();
+        LocalDateTime expiresAt = LocalDateTime.now(clock).plusMinutes(SESSION_TTL_MINUTES);
+        adminSessionRepo.createSession(new AdminSession(token, credentials.getUserId(), expiresAt));
+        return token;
+    }
+
+    /**
+     * Проверяет валидность токена сессии и продлевает её (скользящее окно — активный админ
+     * не разлогинивается сам по себе, только по бездействию).
+     *
+     * @param token токен сессии
+     * @return внутренний userId админа, которому принадлежит сессия
+     * @throws AdminAuthenticationException если токена нет в базе, либо сессия истекла
+     *         (в этом случае просроченная запись также удаляется)
+     */
+    public long authenticate(String token) throws AdminAuthenticationException {
+        AdminSession session = adminSessionRepo.findByToken(token)
+                .orElseThrow(() -> new AdminAuthenticationException("Invalid session"));
+
+        if (session.isExpired(LocalDateTime.now(clock))) {
+            adminSessionRepo.deleteSession(token);
+            throw new AdminAuthenticationException("Session expired");
+        }
+
+        adminSessionRepo.extendSession(token, LocalDateTime.now(clock).plusMinutes(SESSION_TTL_MINUTES));
+        return session.userId();
+    }
+
+    /**
+     * Удаляет сессию (logout). Идемпотентно — если токена уже нет, ничего не происходит.
+     *
+     * @param token токен сессии, которую нужно завершить
+     */
+    public void logout(String token) {
+        adminSessionRepo.deleteSession(token);
+    }
+}
