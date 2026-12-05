@@ -5,6 +5,8 @@ import best_quizbot.application.port.AdminQuestionRepository;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.User;
 
+import org.springframework.stereotype.Service;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +21,7 @@ import java.util.Optional;
  * ошибка, что была в самой первой версии этого класса с полем User adminUser в конструкторе).
  * Поэтому токен передаётся явным параметром в каждый метод, а не хранится между вызовами.
  */
+@Service
 public class AdminService {
 
     private final AdminUserRepository adminUserRepository;

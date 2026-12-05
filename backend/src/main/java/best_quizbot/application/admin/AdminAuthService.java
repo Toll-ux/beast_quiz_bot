@@ -5,6 +5,7 @@ import best_quizbot.application.port.AdminSessionRepository;
 import best_quizbot.domain.AdminCredentials;
 import best_quizbot.domain.AdminSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -15,6 +16,7 @@ import java.util.UUID;
  * сессионного токена, logout. Не знает ничего про CRUD вопросов/юзеров — это AdminService.
  * AdminService зависит от этого сервиса
  */
+@Service
 public class AdminAuthService {
 
     /**Время жизни сессии и шаг скользящего окна*/
