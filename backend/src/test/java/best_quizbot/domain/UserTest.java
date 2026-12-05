@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 
 class UserTest {
-    final long tgId =123333;
+    final long tgId =123333L;
     final String username = "@qwer";
     final String nickname = "alex123";
     final int totalScore = 123;
@@ -263,8 +263,34 @@ class UserTest {
     @DisplayName("Конструктор копирования юзера передали null")
     @Test
     void copyUserNull(){
-        assertThrows(NullPointerException.class, () -> {
+        assertThrows(IllegalArgumentException.class, () -> {
                 new User((Long) null);
         });
     }
+
+    @DisplayName("Выбрасывает IllegalArgumentException, если tgId not Null и isUserReal = false")
+    @Test
+    void fakeUserButTgIdNotNull(){
+        assertThrows(IllegalArgumentException.class, () -> new User(tgId, username, nickname, totalScore, false));
+    }
+
+    @DisplayName("Выбрасывает IllegalArgumentException, если tgId Null и isUserReal = true")
+    @Test
+    void TgIdNullButUserIsReal(){
+        assertThrows(IllegalArgumentException.class, () -> new User(null, username, nickname, totalScore, true));
+    }
+
+    @DisplayName("Не выбрасывает исключение, если tgId not Null и isUserReal = true")
+    @Test
+    void fakeUserAndTgIdNull(){
+        assertDoesNotThrow(() -> new User(tgId, username, nickname, totalScore, true));
+    }
+
+    @DisplayName("Не выбрасывает исключение, если tgId Null и isUserReal = false")
+    @Test
+    void TgIdNotNullAndUserIsNotFake(){
+        assertDoesNotThrow(() -> new User(null, username, nickname, totalScore, false));
+    }
+
+
 }
