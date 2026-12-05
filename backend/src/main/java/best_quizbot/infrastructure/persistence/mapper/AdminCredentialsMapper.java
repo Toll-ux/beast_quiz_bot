@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 public class AdminCredentialsMapper {
 
     /**
-     * Преобразует доменные учетные данные администратора в сущность для сохранения в базе данных.
+     * Преобразует сущность учетных данных администратора из базы данных в доменную модель.
      *
      * @param entity сущность учетных данных администратора
      * @return domain доменная модель учетных данных администратора
@@ -31,7 +31,7 @@ public class AdminCredentialsMapper {
         if (domain == null) {
             return null;
         }
-        return new AdminCredentialsEntity(domain.getTelegramId(), domain.getPasswordHash());
+        return new AdminCredentialsEntity(domain.getUserId(), domain.getPasswordHash());
     }
 
 }
