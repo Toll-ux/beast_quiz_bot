@@ -130,3 +130,18 @@ CREATE TRIGGER IF NOT EXISTS trg_admin_credentials_requires_admin_role
 BEGIN
 SELECT RAISE(ABORT, 'admin_credentials requires users.role = ADMIN');
 END;@@
+
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    token text PRIMARY KEY,
+    user_id integer NOT NULL,
+    expires_at text NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+)@@
+
+CREATE TRIGGER IF NOT EXISTS trg_delete_admin_sessions_on_demote
+    AFTER UPDATE OF role ON users
+    WHEN NEW.role != 'ADMIN' AND OLD.role = 'ADMIN'
+BEGIN
+DELETE FROM admin_sessions WHERE user_id = OLD.id;
+END;@@
