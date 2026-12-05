@@ -46,6 +46,12 @@ public class UserEntity {
         this.telegramId = telegramId;
     }
 
+    /**Конструктор для фейкового юзера — telegramId может быть null, поэтому принимает boxed-тип
+     * без автоанбоксинга в примитив.*/
+    public UserEntity(Long telegramId) {
+        this.telegramId = telegramId;
+    }
+
     // Getters
 
     public Long getId() {
