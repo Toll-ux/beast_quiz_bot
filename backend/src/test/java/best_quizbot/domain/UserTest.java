@@ -41,7 +41,7 @@ class UserTest {
     void ConstructorZeroTgId(){
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
                 new User(0L));
-        assertEquals("Telegram id must be positive", thrown.getMessage());
+        assertEquals("Telegram id must be positive for real user", thrown.getMessage());
     }
 
 
@@ -51,7 +51,7 @@ class UserTest {
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
             new User(-100L));
 
-        assertEquals("Telegram id must be positive", thrown.getMessage());
+        assertEquals("Telegram id must be positive for real user", thrown.getMessage());
     }
 
     @DisplayName("Конструктор инициализация счет = 0")
