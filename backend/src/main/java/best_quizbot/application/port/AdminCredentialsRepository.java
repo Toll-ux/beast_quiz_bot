@@ -1,5 +1,7 @@
 package best_quizbot.application.port;
 
+import best_quizbot.domain.AdminCredentials;
+
 import java.util.Optional;
 
 /**Персистентность хеша пароля администратора (таблица admin_credentials).
@@ -7,10 +9,12 @@ import java.util.Optional;
  * этим занимается сервис через PasswordEncoder; сюда приходит и отсюда отдаётся уже готовый хеш.*/
 public interface AdminCredentialsRepository {
 
-    /**Возвращает хеш пароля админа по его telegramId.
+    /**Возвращает сохранённые credentials админа (хеш пароля + внутренний userId) по его telegramId.
+     * Нужен именно userId, а не хеш в одиночку — сервису нечем будет создать AdminSession без него.
      * @return Optional.empty(), если юзера с таким telegramId нет, либо он не админ
-     *         (нет строки в admin_credentials), либо пароль ещё не установлен (NULL)*/
-    Optional<String> findPasswordHashByTelegramId(long telegramId);
+     *         (нет строки в admin_credentials). passwordHash внутри может быть null,
+     *         если пароль ещё не установлен — это отдельный случай, не "пустой результат"*/
+    Optional<AdminCredentials> findCredentialsByTelegramId(long telegramId);
 
     /**Сохраняет уже посчитанный хеш пароля для админа.
      * @param passwordHash готовый хеш (например, bcrypt), не сырой пароль

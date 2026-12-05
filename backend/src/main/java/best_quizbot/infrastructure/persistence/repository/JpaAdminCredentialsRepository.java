@@ -1,8 +1,9 @@
 package best_quizbot.infrastructure.persistence.repository;
 import best_quizbot.application.port.AdminCredentialsRepository;
+import best_quizbot.domain.AdminCredentials;
 import best_quizbot.infrastructure.persistence.entity.AdminCredentialsEntity;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
-import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataAdminRepository;
+import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataAdminCredentialsRepository;
 import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataUserRepository;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
@@ -14,25 +15,26 @@ import java.util.Optional;
 public class JpaAdminCredentialsRepository implements AdminCredentialsRepository {
 
     private final SpringDataUserRepository userRepository;
-    private final SpringDataAdminRepository adminCredentialsRepository;
+    private final SpringDataAdminCredentialsRepository adminCredentialsRepository;
 
 
     public JpaAdminCredentialsRepository(
             SpringDataUserRepository userRepository,
-            SpringDataAdminRepository adminCredentialsRepository) {
+            SpringDataAdminCredentialsRepository adminCredentialsRepository) {
         this.userRepository = userRepository;
         this.adminCredentialsRepository = adminCredentialsRepository;
     }
 
 
-    /**Возвращает хеш пароля админа по его telegramId.
+    /**Возвращает credentials админа (хеш пароля + внутренний userId) по его telegramId.
      * @return Optional.empty(), если юзера с таким telegramId нет, либо он не админ
-     *         (нет строки в admin_credentials), либо пароль ещё не установлен (NULL)*/
+     *         (нет строки в admin_credentials). passwordHash внутри может быть null,
+     *         если пароль ещё не установлен — это не повод возвращать Optional.empty()*/
     @Override
-    public Optional<String> findPasswordHashByTelegramId(long telegramId) {
+    public Optional<AdminCredentials> findCredentialsByTelegramId(long telegramId) {
         return userRepository.findByTelegramId(telegramId)
                 .flatMap(user -> adminCredentialsRepository.findById(user.getId()))
-                .map(AdminCredentialsEntity::getPasswordHash);
+                .map(entity -> new AdminCredentials(entity.getUserId(), entity.getPasswordHash()));
     }
 
 
