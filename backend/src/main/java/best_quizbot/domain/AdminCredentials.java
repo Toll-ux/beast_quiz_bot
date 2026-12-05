@@ -13,15 +13,17 @@ public class AdminCredentials {
      * Constructs an AdminCredentials object with the specified internal user id and password hash.
      *
      * @param userId   Внутренний id юзера (users.id), а не его Telegram ID.
-     * @param passwordHash The hashed password of the admin user.
-     * @throws IllegalArgumentException if the user id is not positive or if the password hash is null or empty.
+     * @param passwordHash Хеш пароля, или null — это валидное промежуточное состояние
+     *                     "пароль ещё не задан" (сразу после promoteToAdmin).
+     * @throws IllegalArgumentException если userId не положительный, либо passwordHash —
+     *         пустая/состоящая из пробелов строка (а не null).
      */
     public AdminCredentials(long userId, String passwordHash) throws IllegalArgumentException {
         if (userId <= 0) {
             throw new IllegalArgumentException("User id must be a positive number.");
         }
-        if (passwordHash == null || passwordHash.trim().isEmpty()) {
-            throw new IllegalArgumentException("Password hash cannot be null or empty.");
+        if (passwordHash != null && passwordHash.trim().isEmpty()) {
+            throw new IllegalArgumentException("Password hash must not be blank (use null for \"not set yet\").");
         }
         this.userId = userId;
         this.passwordHash = passwordHash;
