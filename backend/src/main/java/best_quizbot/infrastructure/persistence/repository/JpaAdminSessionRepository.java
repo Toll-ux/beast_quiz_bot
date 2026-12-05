@@ -2,6 +2,7 @@ package best_quizbot.infrastructure.persistence.repository;
 
 import best_quizbot.application.port.AdminSessionRepository;
 import best_quizbot.domain.AdminSession;
+import best_quizbot.infrastructure.persistence.entity.AdminCredentialsEntity;
 import best_quizbot.infrastructure.persistence.entity.AdminSessionEntity;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
 import best_quizbot.infrastructure.persistence.mapper.AdminSessionMapper;
@@ -45,8 +46,8 @@ public class JpaAdminSessionRepository implements AdminSessionRepository {
      * решение о просрочке принимает вызывающий сервис, не репозиторий*/
     @Override
     public Optional<AdminSession> findByToken(String token){
-        Optional<AdminSessionEntity> entity = adminSessionRepository.findByToken(token);
-        return Optional.ofNullable(adminSessionMapper.toDomain(entity.get()));
+        return adminSessionRepository.findByToken(token)
+                .map(adminSessionMapper::toDomain);
     }
 
     /**Сдвигает время жизни сессии вперёд (скользящее окно)
