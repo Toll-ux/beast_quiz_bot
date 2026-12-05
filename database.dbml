@@ -30,13 +30,43 @@
 //    (users, questions, question_answers), cascade — только для строк, которые принадлежат
 //    исключительно своей сессии (quiz_session_questions и answer_results по цепочке от
 //    quiz_sessions: удаление сессии должно убирать её собственные дочерние строки).
-//  5. У users и questions добавлен created_at для аудита и возможных tie-break правил лидерборда.
-//  6. answer_results не хранит снимок корректности выбранного варианта на момент ответа (см. Note
+//  5. answer_results не хранит снимок корректности выбранного варианта на момент ответа (см. Note
 //    на самой таблице) — осознанно не добавили колонку: сейчас нигде нет возможности редактировать
 //    question_answers.is_correct после создания вопроса (Question — неизменяемый record,
 //    у HardcodedQuestionRepository нет метода обновления). Если появится редактирование вопросов
 //    администратором, нужно будет добавить снимок (например, was_correct_option) и пересмотреть
 //    этот пункт.
+//  6. admin_credentials и admin_sessions живут и умирают вместе со статусом role = ADMIN у юзера —
+//    DBML не умеет описывать триггеры, поэтому синхронизация задаётся отдельно в SQL-миграции:
+//      -- при повышении до ADMIN создаём строку credentials с password_hash = NULL
+//      -- (пароль ещё не задан — см. Note на admin_credentials.password_hash)
+//      CREATE TRIGGER trg_create_admin_credentials_on_promote
+//      AFTER UPDATE OF role ON users
+//      WHEN NEW.role = 'ADMIN' AND OLD.role != 'ADMIN'
+//      BEGIN
+//          INSERT INTO admin_credentials (user_id, password_hash) VALUES (NEW.id, NULL);
+//      END;
+//      -- при разжаловании убираем credentials и активные сессии, чтобы не оставался
+//      -- действующий пароль/токен у юзера, который больше не админ
+//      CREATE TRIGGER trg_delete_admin_credentials_on_demote
+//      AFTER UPDATE OF role ON users
+//      WHEN NEW.role != 'ADMIN' AND OLD.role = 'ADMIN'
+//      BEGIN
+//          DELETE FROM admin_credentials WHERE user_id = OLD.id;
+//      END;
+//      CREATE TRIGGER trg_delete_admin_sessions_on_demote
+//      AFTER UPDATE OF role ON users
+//      WHEN NEW.role != 'ADMIN' AND OLD.role = 'ADMIN'
+//      BEGIN
+//          DELETE FROM admin_sessions WHERE user_id = OLD.id;
+//      END;
+//      -- защита с другой стороны: нельзя вставить credentials юзеру, который не ADMIN
+//      CREATE TRIGGER trg_admin_credentials_requires_admin_role
+//      BEFORE INSERT ON admin_credentials
+//      WHEN (SELECT role FROM users WHERE id = NEW.user_id) != 'ADMIN'
+//      BEGIN
+//          SELECT RAISE(ABORT, 'admin_credentials requires users.role = ADMIN');
+//      END;
 
 Table users {
     id integer [pk, increment, not null, note: 'Внутренний SQLite-идентификатор пользователя. Используется во внешних ключах независимо от того, реальный ли аккаунт или фейковый.']
@@ -58,10 +88,21 @@ Table users {
 }
 
 Table admin_credentials {
-    user_id integer [pk, not null, note: 'FK на users.id. Строка существует только для role = ADMIN — проверить это в миграции, DBML не умеет cross-table CHECK (аналогично пункту 2 в начале файла).']
-    password_hash text [note: 'Хранится в виде хеша. NULL, если пароль ещё не задан (при повышении до ADMIN).']
+    user_id integer [pk, not null, note: 'FK на users.id. Строка существует только для role = ADMIN — создаётся/удаляется триггерами при смене роли (см. пункт 6 в начале файла), а не приложением напрямую.']
+    password_hash text [note: 'Хранится в виде хеша. NULL, если пароль ещё не задан (сразу после повышения до ADMIN) — это промежуточное, валидное состояние, а не ошибка.']
+
+    Note: 'Пароль админа отдельно от users, а не колонкой в users: это секьюрити-данные, нужные только для маленького подмножества юзеров (админов), и их не должны задевать обычные запросы к users (лидерборд и т.п.).'
 }
 Ref: admin_credentials.user_id > users.id [delete: cascade]
+
+Table admin_sessions {
+    token text [pk, not null, note: 'Случайный токен сессии (UUID), выдаётся при успешном login. Сам по себе не несёт смысла, кроме уникальности и непредсказуемости.']
+    user_id integer [not null, note: 'FK на users.id — внутренний id админа, не telegram_id.']
+    expires_at text [not null, note: 'Момент истечения сессии в формате ISO-8601. Продлевается (скользящее окно) при каждом успешном authenticate — см. AdminAuthService.']
+
+    Note: 'Сессия живёт до истечения expires_at либо до явного logout (удаление строки), либо до разжалования админа (см. триггер trg_delete_admin_sessions_on_demote, пункт 6 в начале файла) — в последнем случае токен должен стать недействителен немедленно, не дожидаясь TTL.'
+}
+Ref: admin_sessions.user_id > users.id [delete: cascade]
 
 Table questions {
     id integer [pk, increment, not null, note: 'Идентификатор вопроса.']
@@ -143,7 +184,7 @@ Table answer_results {
         (session_id, question_id, selected_option_id) [unique, note: 'Нельзя выбрать один и тот же вариант дважды для одного вопроса в одной сессии.']
     }
 
-    Note: 'Хранит выбранные пользователем варианты, а не агрегированный результат проверки. Для множественного выбора создаётся одна строка на каждый вариант. Не хранит снимок is_correct на момент ответа — осознанное решение, т.к. вопросы сейчас неизменяемы после создания (см. пункт 6 в начале файла); пересмотреть, если появится редактирование вопросов администратором.'
+    Note: 'Хранит выбранные пользователем варианты, а не агрегированный результат проверки. Для множественного выбора создаётся одна строка на каждый вариант. Не хранит снимок is_correct на момент ответа — осознанное решение, т.к. вопросы сейчас неизменяемы после создания (см. пункт 5 в начале файла); пересмотреть, если появится редактирование вопросов администратором.'
 }
 
 // Поведение delete: указано явно для каждого Ref (см. пункт 4 в начале файла):
