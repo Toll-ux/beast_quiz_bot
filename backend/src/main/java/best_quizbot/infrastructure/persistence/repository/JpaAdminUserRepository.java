@@ -31,6 +31,10 @@ public class JpaAdminUserRepository implements AdminUserRepository {
     public void createFakeUser(User user) throws IllegalArgumentException{
         if (user == null)
             throw new IllegalArgumentException("User cannot be null");
+        /// (который сам конструирует fake User и не даёт вызывающему выбрать telegramId/isUserReal):
+        /// этот метод обязан создавать только фейковых юзеров
+        if (user.telegramId != null || user.isUserReal())
+            throw new IllegalArgumentException("createFakeUser can only create a fake user: telegramId must be null and isUserReal must be false");
         UserEntity entity = userMapper.toEntity(user);
         springDataRepo.save(entity);
     }
