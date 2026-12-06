@@ -2,16 +2,23 @@ package best_quizbot.domain;
 
 import java.time.LocalDateTime;
 
-/**
- * Доменная модель сессии администратора.
- *
- * @param token уникальный токен сессии, выдаётся при успешном login
- * @param userId внутренний id юзера (users.id), которому принадлежит сессия
- * @param expiresAt момент, после которого сессия считается истёкшей
- */
-public record AdminSession(String token, long userId, LocalDateTime expiresAt) {
+/**Доменная модель сессии администратора.*/
+public class AdminSession{
 
-    public AdminSession(String token, long userId, LocalDateTime expiresAt) {
+    public final String token;
+    public final long userId;
+    public final LocalDateTime expiresAt;
+
+    /** Конструктор доменного класса
+     *
+     * @param token уникальный токен сессии, выдаётся при успешном login
+     * @param userId внутренний id юзера (users.id), которому принадлежит сессия
+     * @param expiresAt момент, после которого сессия считается истёкшей
+     * @throws IllegalArgumentException если token пустой, userId <= 0 или expiresAt == null
+     */
+
+    public AdminSession(String token, long userId, LocalDateTime expiresAt)
+            throws IllegalArgumentException {
         if (token == null || token.isBlank())
             throw new IllegalArgumentException("Token must not be blank");
         if (userId <= 0)

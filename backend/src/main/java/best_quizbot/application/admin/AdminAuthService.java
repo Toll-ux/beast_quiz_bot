@@ -84,7 +84,7 @@ public class AdminAuthService {
         }
 
         adminSessionRepo.extendSession(token, LocalDateTime.now(clock).plusMinutes(SESSION_TTL_MINUTES));
-        return session.userId();
+        return session.userId;
     }
 
     /**

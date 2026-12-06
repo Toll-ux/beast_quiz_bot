@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+/**JPA-реализация {@link AdminSessionRepository}.*/
 @Primary
 @Repository
 public class JpaAdminSessionRepository implements AdminSessionRepository {
@@ -36,9 +37,9 @@ public class JpaAdminSessionRepository implements AdminSessionRepository {
      * @throws IllegalArgumentException если userId не существует среди юзеров*/
     @Override
     public void createSession(AdminSession session) throws IllegalArgumentException{
-        UserEntity userEntity = userRepository.findById(session.userId())
+        UserEntity userEntity = userRepository.findById(session.userId)
                 .orElseThrow(() -> new IllegalArgumentException("User does not found by userId"));
-        AdminSessionEntity entity =  adminSessionMapper.toEntity(session.token(), userEntity,  session.expiresAt());
+        AdminSessionEntity entity =  adminSessionMapper.toEntity(session.token, userEntity,  session.expiresAt);
         adminSessionRepository.save(entity);
     }
 
