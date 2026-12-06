@@ -10,6 +10,9 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 
+/**JPA-реализация {@link AdminCredentialsRepository}. Резолвит telegramId → внутренний userId
+ * через {@link SpringDataUserRepository} перед обращением к admin_credentials, т.к. эта
+ * таблица ключуется по userId, а не по telegramId.*/
 @Primary
 @Repository
 public class JpaAdminCredentialsRepository implements AdminCredentialsRepository {

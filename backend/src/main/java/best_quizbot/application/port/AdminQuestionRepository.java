@@ -23,5 +23,6 @@ public interface AdminQuestionRepository {
     /** @throws IllegalArgumentException если вопрос с таким id не найден */
     Question getQuestion(long questionId) throws IllegalArgumentException;
 
+    /** @return список всех вопросов, без фильтрации*/
     List<Question> getAllQuestions();
 }

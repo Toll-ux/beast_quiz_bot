@@ -5,6 +5,11 @@ import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
 
+/**
+ * Сущность admin_sessions: сессионный токен администратора со скользящим TTL (expiresAt
+ * продлевается при каждом успешном authenticate — см. AdminAuthService). Удаляется при logout,
+ * по истечении TTL, либо триггером при разжаловании юзера (см. schema.sql).
+ */
 @Entity
 @Table(name = "admin_sessions")
 public class AdminSessionEntity {
@@ -24,6 +29,11 @@ public class AdminSessionEntity {
     /// Required by JPA
     protected AdminSessionEntity() {}
 
+    /**
+     * @param token случайный токен сессии (UUID)
+     * @param user юзер-админ, которому принадлежит сессия
+     * @param expiresAt момент истечения сессии
+     */
     public AdminSessionEntity(String token, UserEntity user, LocalDateTime expiresAt) {
         if (token == null || token.isBlank())
             throw new IllegalArgumentException("Token must not be blank");

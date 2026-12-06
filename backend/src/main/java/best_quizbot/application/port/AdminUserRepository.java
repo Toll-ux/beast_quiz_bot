@@ -11,8 +11,10 @@ public interface AdminUserRepository {
     /** @throws IllegalArgumentException если user == null */
     void createFakeUser(User user) throws IllegalArgumentException;
 
+    /** @return Optional.empty(), если юзера с таким telegramId нет*/
     Optional<User> getUserByTelegramId(long id);
 
+    /** @return список всех юзеров — и реальных, и фейковых*/
     List<User> getAllUsers();
 
     /** @throws IllegalArgumentException если user == null, либо юзер с таким telegramId не найден */

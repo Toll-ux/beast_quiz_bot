@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 
+/**JPA-реализация {@link AdminQuestionRepository} поверх {@link SpringDataQuestionRepository} —
+ * та же таблица questions, что и у обычного (не-админского) QuestionRepository.*/
 @Primary
 @Repository
 public class JpaAdminQuestionRepository implements AdminQuestionRepository {

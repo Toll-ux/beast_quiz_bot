@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**JPA-реализация {@link AdminUserRepository} поверх {@link SpringDataUserRepository} —
+ * та же таблица users, что и у обычного (не-админского) UserRepository.*/
 @Primary
 @Repository
 public class JpaAdminUserRepository implements AdminUserRepository {
