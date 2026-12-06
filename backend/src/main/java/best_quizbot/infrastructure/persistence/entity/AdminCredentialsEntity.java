@@ -2,6 +2,11 @@ package best_quizbot.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
 
+/**
+ * Сущность admin_credentials: хеш пароля администратора. user_id одновременно первичный
+ * и внешний ключ на users.id (@MapsId — shared primary key), поэтому отдельного surrogate
+ * id нет: строка существует 1:1 с юзером-админом, создаётся/удаляется триггерами в schema.sql.
+ */
 @Entity
 @Table(name = "admin_credentials")
 public class AdminCredentialsEntity {
@@ -24,6 +29,10 @@ public class AdminCredentialsEntity {
     /// Required by JPA
     protected AdminCredentialsEntity() {}
 
+    /**
+     * @param userId внутренний id юзера (users.id), не telegram_id
+     * @param passwordHash хеш пароля, либо null — "пароль ещё не задан"
+     */
     public AdminCredentialsEntity(Long userId, String passwordHash) {
         this.userId = userId;
         this.passwordHash = passwordHash;

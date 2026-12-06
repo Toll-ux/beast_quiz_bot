@@ -7,7 +7,7 @@ import java.sql.SQLException;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-// Временный файл для проверки подключения к базе данных
+// Временный файл (нет) для проверки подключения к базе данных
 // Примерный вывод, если все хорошо:
 // Database connected: true
 // Database: jdbc:sqlite:./data/quiz.db
