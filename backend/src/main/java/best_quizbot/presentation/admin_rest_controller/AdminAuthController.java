@@ -20,6 +20,7 @@ public class AdminAuthController {
 
     private final AdminService adminService;
 
+    /** @param adminService сервис, которому делегируются login/logout/set-password */
     @Autowired
     public AdminAuthController(AdminService adminService) {
         this.adminService = adminService;
