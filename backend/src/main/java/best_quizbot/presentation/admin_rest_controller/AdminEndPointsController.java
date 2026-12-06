@@ -26,11 +26,14 @@ public class AdminEndPointsController {
 
     private final AdminService adminService;
 
+    /** @param adminService сервис, которому делегируется весь CRUD юзеров/вопросов */
     @Autowired
     AdminEndPointsController(AdminService adminService){
         this.adminService = adminService;
     }
 
+    /** Альтернативный конструктор — собирает AdminService из репозиториев напрямую,
+     * без Spring-инжекции (например, для тестов).*/
     public AdminEndPointsController(
             AdminUserRepository adminUserRepository,
             AdminQuestionRepository adminQuestionRepository,
