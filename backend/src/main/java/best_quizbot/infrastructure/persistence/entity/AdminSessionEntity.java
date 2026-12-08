@@ -33,6 +33,7 @@ public class AdminSessionEntity {
      * @param token случайный токен сессии (UUID)
      * @param user юзер-админ, которому принадлежит сессия
      * @param expiresAt момент истечения сессии
+     * @throws IllegalArgumentException если токен, юзер или expiresAt равны null или токен пустой
      */
     public AdminSessionEntity(String token, UserEntity user, LocalDateTime expiresAt) {
         if (token == null || token.isBlank())
@@ -59,6 +60,12 @@ public class AdminSessionEntity {
         return expiresAt;
     }
 
+    /**
+     * Устанавливает момент истечения срока действия сессии администратора.
+     *
+     * @param expiresAt новый момент истечения сессии
+     * @throws IllegalArgumentException если expiresAt равен null
+     */
     public void setExpiresAt(LocalDateTime expiresAt) {
         if (expiresAt == null)
             throw new IllegalArgumentException("ExpiresAt must not be null");
