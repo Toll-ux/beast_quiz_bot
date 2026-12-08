@@ -20,10 +20,24 @@ public class QuizSessionMapper {
 
     private final QuizMapper quizMapper;
 
+    /** Конструктор для создания нового объекта `QuizSessionMapper` c указанным QuizMapper.
+     *
+     * @param quizMapper - маппер для преобразования объектов Quiz
+     * @throws NullPointerException если quizMapper == null
+     */
     public QuizSessionMapper(QuizMapper quizMapper) {
         this.quizMapper = Objects.requireNonNull(quizMapper);
     }
 
+    /** Преобразует сущность игровой сессии из базы данных (QuizSessionEntity)
+     * в доменный объект QuizSession.
+     *
+     * @param entity - сущность QuizSessionEntity
+     * @return QuizSession - доменный объект
+     * @throws NullPointerException если entity == null
+     * @throws IllegalArgumentException если данные какого-то из вопросов в entity
+     *                                  не соответствуют ограничениям доменной модели Question
+     */
     public QuizSession toDomain(QuizSessionEntity entity) {
         Objects.requireNonNull(entity, "entity cannot be null");
 
@@ -41,6 +55,15 @@ public class QuizSessionMapper {
      * @param user - сущность юзера в persistence
      * @param questionResolver - функция, находящая вопрос в БД по ИД вопроса.
      * @return QuizSessionEntity
+     * @throws NullPointerException если session или user равны null;
+     *                              если какой-либо из входных параметров
+     *                               replaceSessionQuestions или updateEntity равен null;
+     *                              если в объекте session отсутствует вопрос
+     *                               с одним из указанных идентификаторов;
+     * @throws IllegalArgumentException если не удалось создать entity с переданными параметрами;
+     *                                  если не удалось создать одну из сущностей вопросов сессии;
+     *                                  если в replaceSessionQuestions был возвращен
+     *                                   вопрос с несовпадающим id
      */
     public QuizSessionEntity toEntity(
             QuizSession session,
@@ -70,6 +93,9 @@ public class QuizSessionMapper {
     /**
      * Обновляет существующую сохраненную квиз-сессию
      * user, session_id и start_at считаются неизменяемыми
+     * @throws NullPointerException если session, entity или session.quiz() равны null
+     * @throws IllegalArgumentException если id session не совпадает с id entity;
+     *                                  если entity.getId() == null
      */
     public void updateEntity(
             QuizSession session,

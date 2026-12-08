@@ -18,6 +18,20 @@ import java.util.stream.IntStream;
 @Component
 public class AnswerResultMapper {
 
+    /** Преобразует результат ответа пользователя (AnswerResult)
+     * в список объектов AnswerResultEntity,
+     * т.е. берёт информацию о том, какие варианты ответа выбрал пользователь,
+     * находит соответствующие объекты ответов и создаёт для каждого из них
+     * отдельную запись результата
+     * @param answerResult - результат ответа пользователя: какие варианты он выбрал
+     * @param sessionQuestion - вопрос в рамках конкретной игровой сессии
+     * @param answeredAt - дата и время, когда пользователь ответил
+     * @return список объектов AnswerResultEntity
+     * @throws NullPointerException если какой-либо из входящих параметров равен null
+     * @throws IllegalArgumentException если не удалось создать AnswerResultEntity;
+     *                                  какой-либо ответ с указанным индексом не существует в списке options;
+     *
+     */
     public List<AnswerResultEntity> toEntities(
             AnswerResult answerResult,
             QuizSessionQuestionEntity sessionQuestion,
@@ -59,6 +73,17 @@ public class AnswerResultMapper {
                 .toList();
     }
 
+    /** Преобразует список сущностей из базы данных (AnswerResultEntity)
+     * и на их основе восстанавливает объект доменной модели (AnswerResult).
+     * При этом определяет, правильно ли пользователь ответил на вопрос
+     *
+     * @param entities - список объектов AnswerResultEntity,
+     *                 содержащих информацию о выбранных пользователем вариантах ответа.
+     * @return AnswerResult — объект доменной модели, содержащий информацию о результате ответа
+     * @throws NullPointerException если entities равен null
+     * @throws IllegalArgumentException если entities пустой;
+     *                                  если какой-то из ответов принадлежит другому вопросу
+     */
     public AnswerResult toDomain(
             List<AnswerResultEntity> entities
     ) {
