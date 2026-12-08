@@ -57,6 +57,15 @@ public class QuizSessionEntity {
     // Required by JPA (no-argument constructor)
     protected QuizSessionEntity(){}
 
+    /** Конструктор для создания нового объекта `QuizSessionEntity`.
+     *
+     * @param id - id сессии
+     * @param user - пользователь, которому принадлежит сессия
+     * @param started_at - время начала сессии
+     * @throws IllegalArgumentException если id < 0;
+     *                                  если user == null;
+     *                                  если started_at == null
+     */
     public QuizSessionEntity(
             Long id,
             UserEntity user,

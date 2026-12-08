@@ -90,6 +90,15 @@ public class AnswerResultEntity {
     // Required by JPA
     protected AnswerResultEntity() {}
 
+    /** Конструктор для создания нового объекта `AnswerResultEntity`
+     *
+     * @param sessionQuestion - вопрос сессии, к которому относится ответ
+     * @param selectedOption - выбранные пользователем ответы (в виде объекта)
+     * @param answered_at - время отправки ответа
+     * @throws IllegalArgumentException если sessionQuestion == null;
+     *                                  если selectedOption == null;
+     *                                  если answered_at == null
+     */
     public AnswerResultEntity(
             QuizSessionQuestionEntity sessionQuestion,
             QuestionAnswersEntity selectedOption,
@@ -132,6 +141,11 @@ public class AnswerResultEntity {
 
     // Setters
 
+    /** Устанавливает время ответа на вопрос
+     *
+     * @param answered_at - время на установку
+     * @throws IllegalArgumentException если answered_at == null
+     */
     public void setAnswered_at(LocalDateTime answered_at) {
         if (answered_at == null)
             throw new IllegalArgumentException("Answered datetime must not be null");

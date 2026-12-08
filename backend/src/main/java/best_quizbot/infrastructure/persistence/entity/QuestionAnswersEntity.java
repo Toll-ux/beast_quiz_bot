@@ -49,11 +49,15 @@ public class QuestionAnswersEntity {
     protected QuestionAnswersEntity() {}
 
     /**
-     * Constructor for creating a new QuestionAnswersEntity with the specified position, text, and isCorrect.
+     * Конструктор для создания нового объекта `QuestionAnswersEntity` с указанными
+     * позицей, текстом, правильностью
      *
-     * @param position   The position of the answer.
-     * @param text       The text of the answer.
-     * @param isCorrect  Indicates whether the answer is correct.
+     * @param position   Позиция ответа.
+     * @param text       Текст ответа.
+     * @param isCorrect  Задает правильность ответа
+     * @throws IllegalArgumentException если position равна null или некорректна;
+     *                                  если text равен null или пустой
+     * @throws NullPointerException если question равен null
      */
     public QuestionAnswersEntity(
             QuestionEntity question,
@@ -72,7 +76,15 @@ public class QuestionAnswersEntity {
         this.isCorrect = isCorrect;
     }
 
-    /** переопределяем конструктор без isCorrect, чтобы по умолчанию было false */
+    /**
+     * переопределяем конструктор без isCorrect, чтобы по умолчанию было false
+     *
+     * @param position   Позиция ответа.
+     * @param text       Текст ответа.
+     * @throws IllegalArgumentException если position равна null или некорректна;
+     *                                  если text равен null или пустой
+     * @throws NullPointerException если question равен null
+     */
     public QuestionAnswersEntity(QuestionEntity question, Integer position, String text) {
         this(question, position, text, false);
     }
@@ -97,12 +109,22 @@ public class QuestionAnswersEntity {
         return isCorrect;
     }
 
+    /** Устанавливает позицию ответа в списке
+     *
+     * @param position - позиция на установку
+     * @throws IllegalArgumentException если position равна null или отрицательна
+     */
     public void setPosition(Integer position) {
         if (position == null || position < 0)
             throw new IllegalArgumentException("Position must be non-negative");
         this.position = position;
     }
 
+    /** Устанавливает текст ответа
+     *
+     * @param text - текст на установку
+     * @throws IllegalArgumentException если text равен null или пустой
+     */
     public void setText(String text) {
         if (text == null || text.isBlank())
             throw new IllegalArgumentException("Answer text must not be blank");
