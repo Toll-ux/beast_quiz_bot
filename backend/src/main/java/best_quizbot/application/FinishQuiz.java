@@ -5,6 +5,8 @@ import best_quizbot.application.port.UserRepository;
 import best_quizbot.domain.Quiz;
 import best_quizbot.domain.User;
 
+import java.util.NoSuchElementException;
+
 public class FinishQuiz
 {
     /* Интерфейс репозиториев, в которых хранятся данные о квизах, юзерах и о лидерборде*/
@@ -22,6 +24,8 @@ public class FinishQuiz
      * finish - метод, который завершает квиз-сессию юзера со статусом квиза finished
      * @param telegramId - тг id юзера
      * @return сохраняет информацию в leaderboard- и user- репозитории
+     * @throws NullPointerException если не удалось найти сессию
+     * @throws IllegalArgumentException если не удалось найти сессию
      */
     public FinishQuizResult finish(long telegramId)
     {
@@ -56,6 +60,8 @@ public class FinishQuiz
      * abort - метод, который завершает квиз-сессию юзера со статусом квиза abort
      * @param telegramId - тг id юзера
      * @return сохраняет информацию в leaderboard- и user- репозитории
+     * @throws NullPointerException если не удалось найти сессию
+     * @throws IllegalArgumentException если не удалось найти сессию
      */
     public FinishQuizResult abort(long telegramId)
     {
@@ -89,8 +95,18 @@ public class FinishQuiz
      * @param session - Квиз-сессия юзера
      * @param quiz - квиз
      * @return FinishQuizResult - id сессии, счет квиза, счет очков юзера
-     * @throws IllegalStateException если пользователь не найден
-     * @throws IllegalArgumentException если score за сессию < 0
+     * @throws NoSuchElementException если пользователя с таким идентификатором нет в БД или
+     *                                  сессии, привязанной к нему, не существует
+     * @throws IllegalStateException если пользователь не найден;
+     *                               при попытке назначить админу ADMIN;
+     *                               если не удалось обновить сессию в БД;
+     *  @throws NullPointerException если найденная сущность равна null;
+     *                               если username или nickname сущности равны null;
+     *                               если не удалось обновить сессию в БД
+     * @throws IllegalArgumentException если score за сессию < 0;
+     *                                  если telegramId <=0;
+     *                                  если не удалось преобразовать найденную сущность в доменный объект;
+     *                                  если не удалось обновить информацию в БД
      */
     private FinishQuizResult persistAndReport(QuizSession session, Quiz quiz)
     {

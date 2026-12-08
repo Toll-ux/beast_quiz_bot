@@ -32,7 +32,12 @@ public class JpaUserRepository implements UserRepository {
     /**
      * Возвращает пользователя по его Telegram ID.
      * Optional.empty(), если пользователя с таким Telegram ID нет в базе данных.
-     * @throws IllegalArgumentException если telegramId <=0
+     * @throws IllegalArgumentException если telegramId <=0;
+     *                                  если не удалось преобразовать найденную сущность
+     *                                  в доменный объект
+     * @throws NullPointerException если найденная сущность равна null;
+     *                              если username или nickname сущности равны null
+     * @throws IllegalStateException при попытке назначить админу ADMIN
      */
     @Override
     public Optional<User> findUserByTelegramId(long telegramId) {
@@ -48,7 +53,8 @@ public class JpaUserRepository implements UserRepository {
      * Добавляет нового пользователя в БД.
      *
      * @throws IllegalStateException если пользователь уже существует
-     * @throws IllegalArgumentException если user == null
+     * @throws IllegalArgumentException если user == null;
+     *                                  если не удалось преобразовать пользователя в сущность
      */
     @Override
     @Transactional
@@ -69,8 +75,9 @@ public class JpaUserRepository implements UserRepository {
     /**
      * Обновляет информацию о существующем пользователе.
      *
-     * @throws NoSuchElementException если пользователя нет
-     * @throws IllegalArgumentException если user == null
+     * @throws NoSuchElementException если пользователя с таким идентификатором нет
+     * @throws IllegalArgumentException если user или entity равны null;
+     *                                  если не удалось обновить информацию сущности в БД
      */
     @Override
     @Transactional
@@ -91,6 +98,12 @@ public class JpaUserRepository implements UserRepository {
     /**
      * Возвращает информацию о первых 10 пользователях
      * с наибольшим количеством очков.
+     * @throws IllegalArgumentException если при получении отсортированного списка
+     *                                          не удалось преобразовать данные из БД
+     * @throws IllegalStateException если при получении отсортированного списка
+     *                                          не удалось преобразовать данные из БД
+     * @throws NullPointerException если при получении отсортированного списка
+     *                                          не удалось преобразовать данные из БД
      */
     @Override
     public List<LeaderboardEntry> findTopTen() {
@@ -117,7 +130,13 @@ public class JpaUserRepository implements UserRepository {
      * Возвращает пользователя и его ближайших соседей
      * в таблице лидеров.
      * Если пользователя нет, возвращает пустой список.
-     * @throws IllegalArgumentException если telegramId <=0
+     * @throws IllegalArgumentException если telegramId <=0;
+     *                                  если при получении отсортированного списка
+     *                                          не удалось преобразовать данные из БД
+     * @throws IllegalStateException если при получении отсортированного списка
+     *                                          не удалось преобразовать данные из БД
+     * @throws NullPointerException если при получении отсортированного списка
+     *                                          не удалось преобразовать данные из БД
      */
     @Override
     public List<LeaderboardEntry> findUserAndClosest(long telegramId) {
@@ -180,6 +199,10 @@ public class JpaUserRepository implements UserRepository {
     /**
      * Получает всех пользователей из БД и сортирует их
      * по убыванию очков, затем по Telegram ID.
+     *
+     * @throws IllegalStateException при попытке назначить админу ADMIN
+     * @throws IllegalArgumentException если данные entity не соответствуют ограничениям домена
+     * @throws NullPointerException если entity == null если username или nickname null
      */
     private List<User> getSortedUsers() {
         return springDataRepo.findAll().stream()

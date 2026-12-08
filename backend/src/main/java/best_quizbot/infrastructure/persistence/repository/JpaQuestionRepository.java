@@ -17,11 +17,21 @@ public class JpaQuestionRepository implements QuestionRepository {
     private final QuestionMapper questionMapper;
 
 
-    public JpaQuestionRepository(SpringDataQuestionRepository springDataRepo, QuestionMapper questionMapper) {
+    public JpaQuestionRepository(SpringDataQuestionRepository springDataRepo,
+                                 QuestionMapper questionMapper) {
         this.springDataRepo = springDataRepo;
         this.questionMapper = questionMapper;
     }
 
+    /** Возвращает список случайно выбранных вопросов из базы данных.
+     *
+     * @param questionsCount - количество вопросов, которые нужно выбрать.
+     * @return List<Question> - список случайно выбранных вопросов без повторений
+     *                          (в рамках 1 квиза)
+     * @throws IllegalArgumentException если данные какого-то из элементов не соответствуют
+     *                                  ограничениям доменной модели Question;
+     *                                  если запрошенное количество вопросов не положительное
+     */
     @Override
     public List<Question> findRandomQuestions(int questionsCount){
         if (questionsCount <= 0) {

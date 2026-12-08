@@ -28,6 +28,15 @@ public class QuizMapper {
                 Objects.requireNonNull(questionMapper);
     }
 
+    /** Преобразует сущность игровой сессии из базы данных (QuizSessionEntity)
+     * в доменный объект Quiz.
+     *
+     * @param entity - сущность QuizSessionEntity, из которой берутся данные для Quiz
+     * @return Quiz - доменный объект
+     * @throws NullPointerException если entity == null
+     * @throws IllegalArgumentException если данные какого-то из вопросов не соответствуют
+     *                                  ограничениям доменной модели Question
+     */
     public Quiz toDomain(QuizSessionEntity entity) {
         Objects.requireNonNull(entity, "entity cannot be null");
 
@@ -52,7 +61,8 @@ public class QuizMapper {
      * Обновляет состояние сохраненной квиз-сессии
      *
      * Этот метод намеренно не меняет набор вопросов в квизе
-     * Испльзуем replaceSessionQuestions если хотим заменить или заново создать квиз-сессию.
+     * Используем replaceSessionQuestions если хотим заменить или заново создать квиз-сессию.
+     * @throws NullPointerException если какой-либо из входных параметров равен null
      */
     public void updateEntity(Quiz quiz, QuizSessionEntity entity) {
         Objects.requireNonNull(quiz, "quiz cannot be null");
@@ -69,7 +79,11 @@ public class QuizMapper {
      * Строит заново набор вопросов сессии как в доменном квизе
      *
      * questionResolver - функция, возвращающая QuestionEntity из БД по переданному ИД вопроса.
-     *
+     * @throws NullPointerException если какой-либо из входных параметров равен null;
+     *                              если какой-либо из вопросов с нужным id
+     *                               не существует в questions объекта session
+     * @throws IllegalArgumentException если не удалось создать какой-то из вопросов сессии;
+     *                                  если был возвращен вопрос с несовпадающим id
      */
     public void replaceSessionQuestions(
             Quiz quiz,
