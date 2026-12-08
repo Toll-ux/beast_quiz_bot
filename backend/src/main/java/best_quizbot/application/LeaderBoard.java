@@ -22,6 +22,13 @@ public class LeaderBoard {
 
     /**Функция берет топ 10 игроков из лидерборда и 1 игрок выше юзера, юзера и 1 ниже юзера.
      * Их комбинирует и возвращает отсортированный список
+     * @throws IllegalArgumentException если telegramId <=0;
+     *                                  если при получении отсортированного списка
+     *                                    не удалось преобразовать данные из БД
+     * @throws IllegalStateException если при получении отсортированного списка
+     *                                    не удалось преобразовать данные из БД
+     * @throws NullPointerException если при получении отсортированного списка
+     *                                    не удалось преобразовать данные из БД
      */
     public  List<LeaderboardEntry> getUsersPosition(long telegramId){
         // топ 10

@@ -47,7 +47,12 @@ public class JpaQuizRepository implements QuizRepository {
     /**
      * Сохраняет новую квиз-сессию в БД
      *
-     * @throws IllegalArgumentException если quizSession == NULL
+     * @throws NullPointerException если quizSession или user равны null;
+     *                              если какой-либо из входных параметров
+     *                               replaceSessionQuestions или updateEntity равен null;
+     *                              если в объекте session отсутствует вопрос
+     *                               с одним из указанных идентификаторов
+     * @throws IllegalArgumentException если не удалось создать entity с переданными параметрами
      * @throws NoSuchElementException если user или question не существуют
      * @throws IllegalStateException если сессия с этим ИД уже существует
      */
@@ -55,7 +60,7 @@ public class JpaQuizRepository implements QuizRepository {
     @Transactional
     public void saveQuizSession(QuizSession quizSession) {
         if (quizSession == null) {
-            throw new IllegalArgumentException(
+            throw new NullPointerException(
                     "Quiz session cannot be null"
             );
         }
@@ -89,7 +94,11 @@ public class JpaQuizRepository implements QuizRepository {
     /**
      * Обновляет существующую квиз-сессию в БД
      *
-     * @throws IllegalArgumentException если quizSession == null
+     * @throws NullPointerException если quizSessionMapper получил null на вход;
+     *                              если quizSessionMapper получил сессию с quiz == null
+     * @throws IllegalArgumentException если quizSession == null;
+     *                                  если id сессии  не совпадает с id сущности сессии;
+     *                                  если id сущности сессии равен null
      * @throws NoSuchElementException если сессия не существует
      * @throws IllegalStateException если сессия принадлежит другому юзеру
      */
@@ -126,7 +135,10 @@ public class JpaQuizRepository implements QuizRepository {
      *
      * Optional.empty(), если у юзера нет активной сессии
      *
-     * @throws IllegalArgumentException если telegramId <= 0
+     * @throws NullPointerException если quizSessionMapper получил null на вход
+     * @throws IllegalArgumentException если telegramId <= 0;
+     *                                  если данные какого-то из вопросов в сессии не соответствуют
+     *                                  ограничениям доменной модели Question
      */
     @Override
     @Transactional(readOnly = true)

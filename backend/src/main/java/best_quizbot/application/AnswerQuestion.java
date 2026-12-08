@@ -5,6 +5,7 @@ import best_quizbot.domain.AnswerResult;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.Quiz;
 
+import java.util.NoSuchElementException;
 import java.util.Set;
 
 /**
@@ -30,12 +31,18 @@ public class AnswerQuestion
      *
      * @throws IllegalArgumentException если telegramId или questionId некорректны;
      *                                  если selectedAnswers пуст;
-     *                                  если selectedAnswers содержит индекс за пределами списка ответов
-     * @throws NullPointerException если selectedAnswers равен null
+     *                                  если selectedAnswers содержит индекс за пределами списка ответов;
+     *                                  если не удалось найти сессию в БД;
+     *                                  если не удалось обновить сессию в БД
+     * @throws NullPointerException если selectedAnswers равен null;
+     *                              если не удалось найти сессию в БД;
+     *                              если не удалось обновить сессию в БД
      * @throws IllegalStateException если у юзера нет активного квиза;
      *                               если вопрос, на который ожидался ответ не совпадает
      *                               с переданным методу;
-     *                               если статус квиза не IN_PROGRESS
+     *                               если статус квиза не IN_PROGRESS;
+     *                               если не удалось обновить сессию в БД
+     * @throws NoSuchElementException если не удалось обновить сессию в БД
      * @throws IndexOutOfBoundsException если индекс рассматриваемого вопроса выходит
      *                                   за пределы списка вопросов в квизе
      */
