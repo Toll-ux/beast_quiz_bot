@@ -30,11 +30,20 @@ public class AdminCredentialsEntity {
     protected AdminCredentialsEntity() {}
 
     /**
-     * @param userId внутренний id юзера (users.id), не telegram_id
+     * @param user юзер-админ, которому принадлежат эти credentials — обязателен, не просто
+     *             его id: @MapsId выводит первичный ключ из этой ассоциации при persist,
+     *             без неё Hibernate не может сгенерировать id (IdentifierGenerationException)
      * @param passwordHash хеш пароля, либо null — "пароль ещё не задан"
+     * @throws IllegalArgumentException если user == null, либо у него ещё нет id (не persisted)
      */
-    public AdminCredentialsEntity(Long userId, String passwordHash) {
-        this.userId = userId;
+    public AdminCredentialsEntity(UserEntity user, String passwordHash) {
+        if (user == null)
+            throw new IllegalArgumentException("user must not be null");
+        if (user.getId() == null)
+            throw new IllegalArgumentException("user must already be persisted (have an id)");
+
+        this.user = user;
+        this.userId = user.getId();
         this.passwordHash = passwordHash;
     }
 
@@ -42,15 +51,22 @@ public class AdminCredentialsEntity {
         return userId;
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-
     public String getPasswordHash() {
         return passwordHash;
     }
 
+    /**
+     * Устанавливает хеш пароля администратора. null не допущен здесь специально: "пароль не
+     * задан" — это начальное состояние, выставляемое только триггером при INSERT (см. schema.sql),
+     * а не что-то, что можно установить повторно через этот сеттер.
+     *
+     * @param passwordHash готовый хеш пароля, не сырой текст
+     * @throws IllegalArgumentException если passwordHash == null, либо пустой/из пробелов
+     */
     public void setPasswordHash(String passwordHash) {
+        if (passwordHash == null || passwordHash.isBlank())
+            throw new IllegalArgumentException("passwordHash must not be blank");
+
         this.passwordHash = passwordHash;
     }
 
