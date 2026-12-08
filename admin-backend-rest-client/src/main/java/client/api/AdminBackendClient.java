@@ -13,7 +13,7 @@ public interface AdminBackendClient {
     /**DTO: user: поля из бд юзера
      */
 
-    void createFakeUser(String username, String nickname) throws HttpClientErrorException;
+    void createFakeUser(String username, String nickname, int totalScore) throws HttpClientErrorException;
     void createRealUser(long telegramId, String username, String nickname, int totalScore, boolean isAdmin)
             throws HttpClientErrorException; //isUserReal всегда true
     UserResponse readUser(long telegramId) throws HttpClientErrorException;

@@ -57,7 +57,7 @@ public class AdminEndPointsController {
             @RequestBody CreateFakeUserRequest request) {
         try {
             String token = AdminAuthHeader.extractToken(authorization);
-            User user = new User(null, request.username(), request.nickname(), 0, false);
+            User user = new User(null, request.username(), request.nickname(), request.totalScore(), false);
             adminService.saveFakeUser(token, user);
         } catch (AdminAuthenticationException e) {
             return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
