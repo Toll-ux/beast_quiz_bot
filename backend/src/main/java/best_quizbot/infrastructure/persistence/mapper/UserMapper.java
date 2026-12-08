@@ -11,6 +11,11 @@ public class UserMapper {
 
     /**
      * Преобразует Domain User в UserEntity для сохранения в БД.
+     * @param user - доменный объект пользователя
+     * @throws IllegalArgumentException если была попытка сделать админа админом;
+     *                                  если у user totalScore < 0;
+     *                                  если не удалось установить nickname или username
+     *
      */
     public UserEntity toEntity(User user) {
         if (user == null)
@@ -34,17 +39,19 @@ public class UserMapper {
             entity.becomeAdmin();
         }
 
+        if (!user.isUserReal()) {
+            entity.setUserReal(false);
+        }
+
         return entity;
     }
 
     /**
      * Преобразует UserEntity из БД в Domain User.
-     * @param entity - JPA сущность User
-     * @return null если entity = null
-     *              иначе User
-     * @throws IllegalArgumentException если telegramId или totalScore некорректные
-     * @throws NullPointerException если username или nickname равны null
-     * @throws IllegalStateException при попытке повторно назначить user статус ADMIN
+     * @throws IllegalStateException при попытке назначить админу ADMIN
+     * @throws IllegalArgumentException если данные entity не соответствуют ограничениям домена
+     * @throws NullPointerException если entity == null
+     *                              если username или nickname null
      */
     public User toDomain(UserEntity entity) {
         if (entity == null)
@@ -54,7 +61,8 @@ public class UserMapper {
                 entity.getTelegram_id(),
                 entity.getUsername(),
                 entity.getNickname(),
-                entity.getTotalScore()
+                entity.getTotalScore(),
+                entity.isUserReal()
         );
 
         if (entity.getPermissions() == UserPermissions.ADMIN) {
@@ -64,13 +72,25 @@ public class UserMapper {
         return user;
     }
 
-    public void updateEntity(User user, UserEntity entity) {
+    /** Обновляет данные пользователя в БД
+     *
+     * @param user - доменный объект пользователя
+     * @param entity - сущность пользователя
+     * @throws IllegalArgumentException если user или entity равны null;
+     *                                  если не удалось установить permissions;
+     *                                  если totalScore < 0;
+     *                                  если nickname пустой или равен null;
+     *                                  если username == null;
+     *                                  если username НЕ начинается с "@"
+     */
+    public void updateEntity(User user, UserEntity entity) throws IllegalArgumentException {
         if (user == null || entity == null)
             throw new IllegalArgumentException("User and Entity must not be null");
 
         entity.setUsername(user.getUsername());
         entity.setNickname(user.getNickname());
         entity.setTotalScore(user.getTotalScore());
+        entity.setUserReal(user.isUserReal());
 
         if (user.isUserAdmin()) {
             entity.setPermissions(UserPermissions.ADMIN);

@@ -15,6 +15,12 @@ public class QuestionMapper {
      *
      * @param question доменная модель вопроса
      * @return сущность вопроса вместе со связанными сущностями ответов
+     * @throws IllegalArgumentException если text равен null или пустой;
+     *                                  если позиция какого-то из элементов answers
+     *                                   равна null или некорректна;
+     *                                  если текст какого-то из элементов answers
+     *                                   равен null или пустой;
+     * @throws NullPointerException если question равен null
      */
     public QuestionEntity toEntity(Question question) {
         QuestionEntity questionEntity = new QuestionEntity(question.text());
@@ -71,6 +77,8 @@ public class QuestionMapper {
      *
      * @param questionEntities список сущностей вопросов
      * @return список доменных моделей вопросов
+     * @throws IllegalArgumentException если данные какого-то из элементов не соответствуют
+     *                                  ограничениям доменной модели Question
      */
     public List<Question> toDomainList(List<QuestionEntity> questionEntities) {
         return questionEntities.stream()
