@@ -43,9 +43,12 @@ public class UserEntity {
     protected UserEntity(){}
 
     public UserEntity(long telegramId) {
-        if (telegramId <= 0)
-            throw new IllegalArgumentException("Telegram id must be positive");
+        this.telegramId = telegramId;
+    }
 
+    /**Конструктор для фейкового юзера — telegramId может быть null, поэтому принимает boxed-тип
+     * без автоанбоксинга в примитив.*/
+    public UserEntity(Long telegramId) {
         this.telegramId = telegramId;
     }
 
@@ -79,8 +82,14 @@ public class UserEntity {
         return isUserReal;
     }
 
-    // Setters
+// Setters
 
+    /** Устанавливает новый username пользователя
+     *
+     * @param username - username на установку
+     * @throws IllegalArgumentException если username == null;
+     *                                  если username НЕ начинается с "@"
+     */
     public void setUsername(String username) {
         if (username == null)
             throw new IllegalArgumentException("Username must not be null");
@@ -89,11 +98,22 @@ public class UserEntity {
         this.username = username;
     }
 
+    /** Устанавливает новый nickname пользователя
+     *
+     * @param nickname - nickname на установку
+     * @throws IllegalArgumentException если nickname пустой или равен null
+     */
     public void setNickname(String nickname) {
         if (nickname == null || nickname.isBlank())
             throw new IllegalArgumentException("Nickname must not be Blank");
         this.nickname = nickname;
     }
+
+    /** Прибавляет значение к полю totalScore
+     *
+     * @param score - на сколько нужно увеличить totalScore
+     * @throws IllegalArgumentException если score < 0
+     */
     public void updateTotalScore(int score) {
         if (score < 0) {
             throw new IllegalArgumentException("Score cannot be negative");
@@ -102,6 +122,12 @@ public class UserEntity {
         this.totalScore += score;
     }
 
+    /** Устанавливает новый счет пользователю
+     *
+     * @param totalScore - счет на установку
+     * @throws IllegalArgumentException если totalScore < 0;
+     *                                  если новый totalScore меньше имеющегося
+     */
     public void setTotalScore(int totalScore) {
         if (totalScore < 0)
             throw new IllegalArgumentException("Score cannot be negative");
@@ -111,6 +137,11 @@ public class UserEntity {
         this.totalScore = totalScore;
     }
 
+    /** Устаналвливает права пользователя
+     *
+     * @param permissions - статус прав, который нужно установить
+     * @throws IllegalArgumentException если permissions == null
+     */
     public void setPermissions(UserPermissions permissions) {
         if (permissions == null)
             throw new IllegalArgumentException("Permissions must not be null");
@@ -118,8 +149,16 @@ public class UserEntity {
         this.permissions = permissions;
     }
 
+    /** Устанавливает Пользователю статус реального/нереального
+     *
+     * @param userReal - статус на установку (true - реальный, false - нереальный)
+     */
+    public void setUserReal(boolean userReal){
+        isUserReal = userReal;
+    }
+
     /**Функция делает юзера админом. Без проверок
-     * @throws IllegalStateException если уже админ
+     * @throws IllegalStateException если уже ADMIN
      */
     public void becomeAdmin(){
         if (permissions == UserPermissions.ADMIN)

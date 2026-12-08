@@ -51,6 +51,15 @@ public class QuizSessionQuestionEntity {
     // Required by JPA
     protected QuizSessionQuestionEntity() {}
 
+    /**Конструктор для создания нового объекта `QuizSessionQuestionEntity`
+     *
+     * @param session - сессия, которой принадлежит вопрос
+     * @param question - вопрос
+     * @param position - позиция вопроса в сессии
+     * @throws IllegalArgumentException если session равна null;
+     *                                  если question равен null;
+     *                                  если position равна null или некорректна
+     */
     public QuizSessionQuestionEntity(
             QuizSessionEntity session,
             QuestionEntity question,
@@ -94,6 +103,11 @@ public class QuizSessionQuestionEntity {
 
     // Setters
 
+    /** Устанавливает позицию вопроса в сессии
+     *
+     * @param position - позиция на установку
+     * @throws IllegalArgumentException если position равна null или некорректна
+     */
     public void setPosition(Integer position) {
         if (position == null || position < 0)
             throw new IllegalArgumentException("Position must be nonnegative");
@@ -101,6 +115,12 @@ public class QuizSessionQuestionEntity {
         this.position = position;
     }
 
+    /** Добавляет результат очередного ответа пользователя на вопрос в answerResults
+     *
+     * @param result - реузльтат ответа, который добавляет
+     * @throws IllegalArgumentException если result равен null;
+     *                                  если вопрос не принадлежит этой сессии
+     */
     public void addAnswerResult(AnswerResultEntity result) {
         if (result == null)
             throw new IllegalArgumentException("Result must not be null");
