@@ -100,4 +100,84 @@ class QuestionMapperTest {
         }
 
     }
+
+    @DisplayName("toDomainList список == null возвращает null")
+    @Test
+    void toDomainListWithNull() {
+        List<Question> resultList = questionMapper.toDomainList(null);
+        assertNull(resultList);
+    }
+
+    @DisplayName("toDomainList пустой список возвращает пустой список")
+    @Test
+    void toDomainListWithEmptyList() {
+        List<Question> resultList = questionMapper.toDomainList(List.of());
+        assertNotNull(resultList);
+        assertEquals(0, resultList.size());
+    }
+
+    @DisplayName("toEntity вопрос == null возвращает null")
+    @Test
+    void toEntityWithNull() {
+        QuestionEntity result = questionMapper.toEntity(null);
+        assertNull(result);
+    }
+
+    @DisplayName("toDomain сущность == null возвращает null")
+    @Test
+    void toDomainWithNull() {
+        Question result = questionMapper.toDomain(null);
+        assertNull(result);
+    }
+
+    @DisplayName("toDomain сущность без ответов выбрасывает исключение (Question не допускает пустой список ответов)")
+    @Test
+    void toDomainWithNoAnswersThrows() {
+        QuestionEntity entityWithoutAnswers = new QuestionEntity("No answers yet?");
+        entityManager.persist(entityWithoutAnswers);
+        entityManager.flush();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> questionMapper.toDomain(entityWithoutAnswers));
+    }
+
+    @DisplayName("updateQuestion обновляет текст и полностью заменяет набор ответов")
+    @Test
+    void updateQuestion() {
+        entityManager.persist(questionEntity);
+        entityManager.flush();
+
+        Question updated = new Question(
+                question.id(), "What is 3+3?", List.of("5", "6", "7"), Set.of(2)
+        );
+
+        questionMapper.updateQuestion(questionEntity, updated);
+
+        assertEquals("What is 3+3?", questionEntity.getText());
+        assertEquals(3, questionEntity.getAnswers().size());
+        assertEquals("5", questionEntity.getAnswers().get(0).getText());
+        assertEquals("6", questionEntity.getAnswers().get(1).getText());
+        assertEquals("7", questionEntity.getAnswers().get(2).getText());
+        assertFalse(questionEntity.getAnswers().get(0).isCorrect());
+        assertFalse(questionEntity.getAnswers().get(1).isCorrect());
+        assertTrue(questionEntity.getAnswers().get(2).isCorrect());
+    }
+
+    @DisplayName("updateQuestion ничего не делает, если questionEntity == null")
+    @Test
+    void updateQuestionWithNullEntity() {
+        assertDoesNotThrow(() -> questionMapper.updateQuestion(null, question));
+    }
+
+    @DisplayName("updateQuestion ничего не делает, если question == null")
+    @Test
+    void updateQuestionWithNullQuestion() {
+        entityManager.persist(questionEntity);
+        entityManager.flush();
+
+        assertDoesNotThrow(() -> questionMapper.updateQuestion(questionEntity, null));
+
+        assertEquals("What is 2+2?", questionEntity.getText());
+        assertEquals(3, questionEntity.getAnswers().size());
+    }
 }
