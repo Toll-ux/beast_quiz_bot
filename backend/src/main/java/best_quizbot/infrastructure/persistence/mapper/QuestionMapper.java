@@ -17,6 +17,10 @@ public class QuestionMapper {
      * @return сущность вопроса вместе со связанными сущностями ответов
      */
     public QuestionEntity toEntity(Question question) {
+        if (question == null) {
+            return null;
+        }
+
         QuestionEntity questionEntity = new QuestionEntity(question.text());
 
         for (int i = 0; i < question.answers().size(); i++) {
@@ -37,6 +41,10 @@ public class QuestionMapper {
      * @return доменная модель вопроса
      */
     public Question toDomain(QuestionEntity questionEntity) {
+        if (questionEntity == null) {
+            return null;
+        }
+
         // Получаем тексты ответов, сохраняя их порядок.
         List<String> answers = questionEntity.getAnswers()
                 .stream()
@@ -70,6 +78,10 @@ public class QuestionMapper {
      * @return список доменных моделей вопросов
      */
     public List<Question> toDomainList(List<QuestionEntity> questionEntities) {
+        if (questionEntities == null) {
+            return null;
+        }
+
         return questionEntities.stream()
                 .map(this::toDomain)
                 .toList();
@@ -84,6 +96,10 @@ public class QuestionMapper {
      * @param question доменная модель вопроса с новыми данными
      */
     public void updateQuestion(QuestionEntity questionEntity, Question question) {
+        if (questionEntity == null || question == null) {
+            return;
+        }
+
         questionEntity.setText(question.text());
 
         questionEntity.clearAnswers();
