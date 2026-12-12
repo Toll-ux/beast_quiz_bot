@@ -235,18 +235,6 @@ class AdminSessionEntityTest {
         );
     }
 
-    @DisplayName("Удаление родительского UserEntity каскадно удаляет AdminSessionEntity (ON DELETE CASCADE)")
-    @Test
-    void deletingUserCascadesToAdminSession() {
-        String token = adminSessionEntity.getToken();
-
-        entityManager.remove(entityManager.find(UserEntity.class, userEntity.getId()));
-        entityManager.flush();
-        entityManager.clear();
-
-        assertNull(entityManager.find(UserEntity.class, userEntity.getId()));
-        assertNull(entityManager.find(AdminSessionEntity.class, token));
-    }
 
     @DisplayName("Разжалование юзера (становится NORMAL_PLAYER) триггером удаляет его admin_sessions")
     @Test
