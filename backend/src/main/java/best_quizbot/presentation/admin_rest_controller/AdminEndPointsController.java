@@ -5,6 +5,7 @@ import best_quizbot.application.admin.AdminAuthenticationException;
 import best_quizbot.application.admin.AdminService;
 import best_quizbot.application.port.AdminQuestionRepository;
 import best_quizbot.application.port.AdminUserRepository;
+import best_quizbot.application.port.AdminView;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.User;
 import best_quizbot.presentation.admin_rest_controller.dto.request.CreateFakeUserRequest;
@@ -66,18 +67,19 @@ public class AdminEndPointsController {
         }
         return ResponseEntity.ok().build();
     }
-
-    /** /admin/users/{telegramId} - GET запрос.
-     * @return 404, если юзера с таким telegramId нет
+    /** /admin/users/{id} - GET запрос.
+     * @param id db-id (первичный ключ в БД) юзера, а не telegramId — так доступны и фейковые
+     *           юзеры, у которых telegramId == null
+     * @return 404, если юзера с таким id нет
      */
-    @GetMapping("/users/{telegramId}")
+    @GetMapping("/users/{id}")
     public ResponseEntity<?> getUserById(
             @RequestHeader("Authorization") String authorization,
-            @PathVariable("telegramId") long telegramId) {
-        Optional<User> user;
+            @PathVariable("id") long id) {
+        Optional<AdminView> user;
         try {
             String token = AdminAuthHeader.extractToken(authorization);
-            user = adminService.getUserById(token, telegramId);
+            user = adminService.getUserById(token, id);
         } catch (AdminAuthenticationException e) {
             return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -87,10 +89,10 @@ public class AdminEndPointsController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /** /admin/users - GET запрос. Список всех юзеров (реальных и фейковых).*/
+    /** /admin/users - GET запрос. Список всех юзеров (реальных и фейковых) вместе с их db-id.*/
     @GetMapping("/users")
     public ResponseEntity<?> getAllUsers(@RequestHeader("Authorization") String authorization) {
-        List<User> users;
+        List<AdminView> users;
         try {
             String token = AdminAuthHeader.extractToken(authorization);
             users = adminService.getAllUsers(token);
@@ -102,21 +104,34 @@ public class AdminEndPointsController {
         return ResponseEntity.ok(users.stream().map(this::toResponse).toList());
     }
 
-    /** /admin/users/{telegramId} - PUT запрос. Полная замена данных юзера
-     * (включая роль admin/normal и isUserReal) - не частичный patch.*/
-    @PutMapping("/users/{telegramId}")
+    /** /admin/users/{id} - PUT запрос. Полная замена данных юзера
+     * (включая роль admin/normal и isUserReal) - не частичный patch. telegramId в теле
+     * запроса не передаётся и этим эндпоинтом не меняется — читается из уже существующей
+     * записи по id, чтобы клиент не мог случайно "переподключить" юзера к другому telegramId.
+     * @param id db-id юзера, которого нужно обновить, а не telegramId
+     * @param request новые данные юзера (без telegramId — он read-only)
+     * @return 404, если юзера с таким id нет; 400, если request.isUserReal() не совпадает
+     *         с реальным статусом записи (например, пытается превратить настоящего юзера
+     *         в фейкового без изменения telegramId)
+     */
+    @PutMapping("/users/{id}")
     public ResponseEntity<?> updateUser(
             @RequestHeader("Authorization") String authorization,
-            @PathVariable("telegramId") long telegramId,
+            @PathVariable("id") long id,
             @RequestBody UpdateUserRequest request) {
         try {
             String token = AdminAuthHeader.extractToken(authorization);
+            Optional<AdminView> existing = adminService.getUserById(token, id);
+            if (existing.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            Long telegramId = existing.get().user().telegramId;
             User user = new User(telegramId, request.username(), request.nickname(),
                     request.totalScore(), request.isUserReal());
             if (request.isAdmin()) {
                 user.becomeAdmin();
             }
-            adminService.updateUser(token, user);
+            adminService.updateUser(token, new AdminView(id, user));
         } catch (AdminAuthenticationException e) {
             return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -125,14 +140,19 @@ public class AdminEndPointsController {
         return ResponseEntity.ok().build();
     }
 
-    /** /admin/users/{telegramId} - DELETE запрос.*/
-    @DeleteMapping("/users/{telegramId}")
+    /** /admin/users/{id} - DELETE запрос.
+     * @param id db-id юзера, которого нужно удалить, а не telegramId
+     * @return 400, если юзера с таким id нет (в отличие от GET/PUT, которые для
+     *         отсутствующего id возвращают 404 — здесь ошибка приходит как
+     *         IllegalArgumentException из репозитория и мапится на 400)
+     */
+    @DeleteMapping("/users/{id}")
     public ResponseEntity<?> deleteUser(
             @RequestHeader("Authorization") String authorization,
-            @PathVariable("telegramId") long telegramId) {
+            @PathVariable("id") long id) {
         try {
             String token = AdminAuthHeader.extractToken(authorization);
-            adminService.deleteUser(token, telegramId);
+            adminService.deleteUser(token, id);
         } catch (AdminAuthenticationException e) {
             return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -232,14 +252,17 @@ public class AdminEndPointsController {
 
     // ---- mapping helpers ----
 
-    private UserResponse toResponse(User user) {
+    /** @param user db-id юзера вместе с его доменными данными — db-id нужен отдельно,
+     *              так как {@link User} сам его не хранит */
+    private UserResponse toResponse(AdminView user) {
         return new UserResponse(
-                user.telegramId,
-                user.getUsername(),
-                user.getNickname(),
-                user.getTotalScore(),
-                user.isUserAdmin(),
-                user.isUserReal()
+                user.id(),
+                user.user().telegramId,
+                user.user().getUsername(),
+                user.user().getNickname(),
+                user.user().getTotalScore(),
+                user.user().isUserAdmin(),
+                user.user().isUserReal()
         );
     }
 

@@ -2,6 +2,7 @@ package best_quizbot.application.admin;
 
 import best_quizbot.application.port.AdminUserRepository;
 import best_quizbot.application.port.AdminQuestionRepository;
+import best_quizbot.application.port.AdminView;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.User;
 
@@ -91,41 +92,45 @@ public class AdminService {
 
     /**
      * @param token токен сессии вызывающего админа
-     * @param id telegramId искомого юзера
+     * @param id db-id (первичный ключ в БД) искомого юзера, а не telegramId
+     * @return Optional с юзером и его db-id, либо Optional.empty(), если юзера с таким id нет
      * @throws AdminAuthenticationException если token невалиден или просрочен
      */
-    public Optional<User> getUserById(String token, Long id) throws AdminAuthenticationException {
+    public Optional<AdminView> getUserById(String token, Long id) throws AdminAuthenticationException {
         adminAuth.authenticate(token);
-        return adminUserRepository.getUserByTelegramId(id);
+        return adminUserRepository.getUserById(id);
     }
 
     /**
      * @param token токен сессии вызывающего админа
+     * @return список всех юзеров (и реальных, и фейковых) вместе с их db-id
      * @throws AdminAuthenticationException если token невалиден или просрочен
      */
-    public List<User> getAllUsers(String token) throws AdminAuthenticationException {
+    public List<AdminView> getAllUsers(String token) throws AdminAuthenticationException {
         adminAuth.authenticate(token);
         return adminUserRepository.getAllUsers();
     }
 
     /**
      * @param token токен сессии вызывающего админа
-     * @param user юзер с обновлёнными данными
+     * @param user db-id юзера, которого нужно обновить, и его новые данные
      * @throws AdminAuthenticationException если token невалиден или просрочен
+     * @throws IllegalArgumentException если user == null, либо юзера с таким id в БД нет
      */
-    public void updateUser(String token, User user) throws AdminAuthenticationException {
+    public void updateUser(String token, AdminView user) throws AdminAuthenticationException {
         adminAuth.authenticate(token);
         adminUserRepository.updateUser(user);
     }
 
     /**
      * @param token токен сессии вызывающего админа
-     * @param telegramId telegramId юзера, которого нужно удалить
+     * @param id db-id юзера, которого нужно удалить, а не telegramId
      * @throws AdminAuthenticationException если token невалиден или просрочен
+     * @throws IllegalArgumentException если юзера с таким id в БД нет
      */
-    public void deleteUser(String token, long telegramId) throws AdminAuthenticationException {
+    public void deleteUser(String token, long id) throws AdminAuthenticationException {
         adminAuth.authenticate(token);
-        adminUserRepository.deleteUser(telegramId);
+        adminUserRepository.deleteUserById(id);
     }
 
 
