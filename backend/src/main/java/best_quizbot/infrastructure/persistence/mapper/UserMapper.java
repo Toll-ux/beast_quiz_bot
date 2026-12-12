@@ -1,6 +1,7 @@
 
 package best_quizbot.infrastructure.persistence.mapper;
 
+import best_quizbot.application.port.AdminView;
 import best_quizbot.domain.User;
 import best_quizbot.domain.UserPermissions;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
@@ -78,5 +79,18 @@ public class UserMapper {
             entity.setPermissions(UserPermissions.NORMAL_PLAYER);
         }
 
+    }
+
+    /**
+     * Преобразует UserEntity из БД в {@link AdminView} — Domain User вместе с его db-id
+     * (который User сам по себе не хранит).
+     *
+     * @return null, если entity == null (как и {@link #toDomain})
+     */
+    public AdminView toAdminView(UserEntity entity){
+        if (entity == null)
+            return null;
+
+        return new AdminView(entity.getId(), toDomain(entity));
     }
 }

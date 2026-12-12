@@ -21,7 +21,7 @@ public class UserEntity {
     @Column(name = "id", nullable = false, columnDefinition = "integer")
     private Long id;
 
-    @Column(name = "telegram_id", nullable = false, unique = true, columnDefinition = "integer")
+    @Column(name = "telegram_id", unique = true, columnDefinition = "integer")
     private Long telegramId;
 
     @Column(name = "username")
