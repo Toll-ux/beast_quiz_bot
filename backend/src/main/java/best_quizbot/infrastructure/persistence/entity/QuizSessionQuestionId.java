@@ -12,23 +12,23 @@ import java.util.Objects;
 public class QuizSessionQuestionId implements Serializable {
 
     @Column(name = "session_id", nullable = false, columnDefinition = "integer")
-    private Long sessionId;
+    private long sessionId;
 
     @Column(name = "question_id", nullable = false, columnDefinition = "integer")
-    private Integer questionId;
+    private int questionId;
 
     protected QuizSessionQuestionId() {}
 
-    public QuizSessionQuestionId(Long sessionId, Integer questionId) {
+    public QuizSessionQuestionId(long sessionId, int questionId) {
         this.sessionId = sessionId;
         this.questionId = questionId;
     }
 
-    public Long getSessionId() {
+    public long getSessionId() {
         return sessionId;
     }
 
-    public Integer getQuestionId() {
+    public int getQuestionId() {
         return questionId;
     }
 

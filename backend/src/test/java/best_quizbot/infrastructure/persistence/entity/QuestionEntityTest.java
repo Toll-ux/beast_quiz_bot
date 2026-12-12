@@ -9,7 +9,10 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.ArrayList;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -172,5 +175,25 @@ class QuestionEntityTest {
         assertEquals(0, secondQuestion.getAnswers().size());
     }
 
+    @DisplayName("Очищает список ответов")
+    @Test
+    void clearAnswers(){
+        question.clearAnswers();
+        assertEquals(0, question.getAnswers().size());
+    }
 
+    @DisplayName("Сохраняет и загружает вопрос")
+    @Test
+    void shouldPersistAndLoadQuestionEntity(){
+        entityManager.persist(question);
+        entityManager.flush();
+        QuestionEntity qe = entityManager.find(QuestionEntity.class, question.getId());
+        assertNotNull(qe);
+        assertEquals(question.getId(), qe.getId());
+        assertEquals(question.getText(), qe.getText());
+        assertEquals(question.getAnswers().size(), qe.getAnswers().size());
+        for (QuestionAnswersEntity answer : question.getAnswers()){
+            assertTrue(qe.getAnswers().contains(answer));
+        }
+    }
 }

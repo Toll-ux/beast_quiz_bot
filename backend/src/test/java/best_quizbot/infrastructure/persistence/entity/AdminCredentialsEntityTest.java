@@ -43,6 +43,14 @@ class AdminCredentialsEntityTest {
         entityManager.flush();
     }
 
+    @DisplayName("Конструктор создает AdminCredentialsEntity с корректными значениями полей")
+    @Test
+    void constructorWithValidUserCreatesEntity(){
+        AdminCredentialsEntity entity = new AdminCredentialsEntity(userEntity, passwordHash);
+        assertEquals(userEntity.getId(), entity.getUserId());
+        assertEquals(passwordHash, entity.getPasswordHash());
+    }
+
     @DisplayName("Конструктор выбрасывает исключение при user == null")
     @Test
     void constructorWithNullUserThrows(){
