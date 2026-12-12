@@ -1,6 +1,7 @@
 package best_quizbot.infrastructure.persistence.repository;
 
 import best_quizbot.application.port.AdminUserRepository;
+import best_quizbot.application.port.AdminView;
 import best_quizbot.domain.User;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
 import best_quizbot.infrastructure.persistence.mapper.UserMapper;
@@ -41,33 +42,53 @@ public class JpaAdminUserRepository implements AdminUserRepository {
         springDataRepo.save(entity);
     }
 
+    /**
+     * Ищет юзера по db-id (первичному ключу в БД), а не по telegramId — так находится
+     * и фейковый юзер, у которого telegramId == null.
+     *
+     * @return Optional.empty(), если юзера с таким id нет
+     */
     @Override
-    public Optional<User> getUserByTelegramId(long id){
-        Optional<UserEntity>  entity = springDataRepo.findByTelegramId(id);
-        return Optional.ofNullable(userMapper.toDomain(entity.orElse(null)));
+    public Optional<AdminView> getUserById(long id){
+        Optional<UserEntity>  entity = springDataRepo.findById(id);
+        return Optional.ofNullable(userMapper.toAdminView(entity.orElse(null)));
     }
 
+    /**
+     * Возвращает всех юзеров — и реальных, и фейковых — вместе с их db-id.
+     */
     @Override
-    public List<User> getAllUsers(){
+    public List<AdminView> getAllUsers(){
         return springDataRepo.findAll().stream()
-                .map(userMapper::toDomain)
+                .map(userMapper::toAdminView)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Обновляет юзера, найденного по {@code user.id()} (db-id); telegramId для поиска
+     * не используется и этим методом не меняется.
+     *
+     * @throws IllegalArgumentException если user == null, либо юзера с таким id в БД нет
+     */
     @Override
-    public void updateUser(User user) throws IllegalArgumentException{
+    public void updateUser(AdminView user) throws IllegalArgumentException{
         if (user == null)
             throw new IllegalArgumentException("User cannot be null");
-        UserEntity userEntity = springDataRepo.findByTelegramId(user.telegramId)
-                .orElseThrow(() -> new IllegalArgumentException("User with telegramId " + user.telegramId + " not found"));
-        userMapper.updateEntity(user, userEntity);
+        UserEntity userEntity = springDataRepo.findById(user.id())
+                .orElseThrow(() -> new IllegalArgumentException("User with id in db " + user.id() + " not found"));
+        userMapper.updateEntity(user.user(), userEntity);
         springDataRepo.save(userEntity);
     }
 
+    /**
+     * Удаляет юзера по db-id, а не по telegramId.
+     *
+     * @throws IllegalArgumentException если юзера с таким id в БД нет
+     */
     @Override
-    public void deleteUser(long telegramId) throws IllegalArgumentException{
-        if (!springDataRepo.existsByTelegramId(telegramId))
-            throw new IllegalArgumentException("User with telegramId " + telegramId + " not found");
-        springDataRepo.deleteByTelegramId(telegramId);
+    public void deleteUserById(long userId) throws IllegalArgumentException{
+        if (!springDataRepo.existsById(userId))
+            throw new IllegalArgumentException("User with id in db " + userId + " not found");
+        springDataRepo.deleteById(userId);
     }
 }

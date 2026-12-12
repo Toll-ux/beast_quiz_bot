@@ -11,15 +11,27 @@ public interface AdminUserRepository {
     /** @throws IllegalArgumentException если user == null */
     void createFakeUser(User user) throws IllegalArgumentException;
 
-    /** @return Optional.empty(), если юзера с таким telegramId нет*/
-    Optional<User> getUserByTelegramId(long id);
+    /**
+     * @param id db-id (первичный ключ в таблице users), а не telegramId —
+     *           этим и отличается от поиска по telegramId: находит и фейковых юзеров,
+     *           у которых telegramId == null
+     * @return Optional.empty(), если юзера с таким id нет
+     */
+    Optional<AdminView> getUserById(long id);
 
-    /** @return список всех юзеров — и реальных, и фейковых*/
-    List<User> getAllUsers();
+    /** @return список всех юзеров (и реальных, и фейковых) вместе с их db-id*/
+    List<AdminView> getAllUsers();
 
-    /** @throws IllegalArgumentException если user == null, либо юзер с таким telegramId не найден */
-    void updateUser(User user) throws IllegalArgumentException;
+    /**
+     * @param user db-id юзера, которого нужно обновить, и его новые данные.
+     *             Юзер ищется по {@code user.id()}, telegramId не используется для поиска
+     * @throws IllegalArgumentException если user == null, либо юзера с таким id в БД нет
+     */
+    void updateUser(AdminView user) throws IllegalArgumentException;
 
-    /** @throws IllegalArgumentException если юзер с таким telegramId не найден */
-    void deleteUser(long telegramId) throws IllegalArgumentException;
+    /**
+     * @param userId db-id юзера, которого нужно удалить
+     * @throws IllegalArgumentException если юзера с таким id в БД нет
+     */
+    void deleteUserById(long userId) throws IllegalArgumentException;
 }
