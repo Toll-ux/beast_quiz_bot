@@ -271,26 +271,45 @@ class UserTest {
     @DisplayName("Выбрасывает IllegalArgumentException, если tgId not Null и isUserReal = false")
     @Test
     void fakeUserButTgIdNotNull(){
-        assertThrows(IllegalArgumentException.class, () -> new User(tgId, username, nickname, totalScore, false));
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> new User(tgId, username, nickname, totalScore, false));
+        assertEquals("Telegram id must be null for fake user", thrown.getMessage());
     }
 
     @DisplayName("Выбрасывает IllegalArgumentException, если tgId Null и isUserReal = true")
     @Test
     void TgIdNullButUserIsReal(){
-        assertThrows(IllegalArgumentException.class, () -> new User(null, username, nickname, totalScore, true));
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> new User(null, username, nickname, totalScore, true));
+        assertEquals("Telegram id must not be null for real user", thrown.getMessage());
     }
 
-    @DisplayName("Не выбрасывает исключение, если tgId not Null и isUserReal = true")
+    @DisplayName("Не выбрасывает исключение и isUserReal() == true, если tgId not Null и isUserReal = true")
     @Test
-    void fakeUserAndTgIdNull(){
-        assertDoesNotThrow(() -> new User(tgId, username, nickname, totalScore, true));
+    void realUserWithTgIdDoesNotThrow(){
+        User user = assertDoesNotThrow(() -> new User(tgId, username, nickname, totalScore, true));
+        assertTrue(user.isUserReal());
+        assertEquals(tgId, user.telegramId);
     }
 
-    @DisplayName("Не выбрасывает исключение, если tgId Null и isUserReal = false")
+    @DisplayName("Не выбрасывает исключение и isUserReal() == false, если tgId Null и isUserReal = false")
     @Test
-    void TgIdNotNullAndUserIsNotFake(){
-        assertDoesNotThrow(() -> new User(null, username, nickname, totalScore, false));
+    void fakeUserWithNullTgIdDoesNotThrow(){
+        User user = assertDoesNotThrow(() -> new User(null, username, nickname, totalScore, false));
+        assertFalse(user.isUserReal());
+        assertNull(user.telegramId);
     }
 
+    @DisplayName("Конструктор копирования сохраняет isUserReal = false и telegramId == null для фейкового юзера")
+    @Test
+    void copyUserPreservesFakeFlag(){
+        User fake = new User(null, username, nickname, totalScore, false);
+        User copy = new User(fake);
 
+        assertFalse(copy.isUserReal());
+        assertNull(copy.telegramId);
+        assertEquals(username, copy.getUsername());
+        assertEquals(nickname, copy.getNickname());
+        assertEquals(totalScore, copy.getTotalScore());
+    }
 }
