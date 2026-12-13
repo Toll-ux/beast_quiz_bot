@@ -66,10 +66,19 @@ public class QuizMapper {
     }
 
     /**
-     * Строит заново набор вопросов сессии как в доменном квизе
+     * Строит заново набор вопросов сессии как в доменном квизе.
      *
-     * questionResolver - функция, возвращающая QuestionEntity из БД по переданному ИД вопроса.
+     * Внимание: если session уже персистентна и у неё уже есть вопросы с теми же парами
+     * (session_id, question_id), что будут добавлены заново (например, перезапуск квиза
+     * с тем же набором вопросов), вызывающий код обязан сохранить (flush) удаление старых
+     * вопросов — через {@link #clearSessionQuestions} — и затем отсоединить/перечитать
+     * сущность, прежде чем добавлять новые через {@link #applySessionQuestions}. Иначе
+     * Hibernate увидит новый объект с тем же составным @EmbeddedId, что ещё не удалённый
+     * из identity map старый, и бросит NonUniqueObjectException.
+     * Этот метод вызывает оба шага подряд без такой защиты и годится только для сессии,
+     * которая ещё не была сохранена (свежепостроенная, с пустым списком вопросов).
      *
+     * @param questionResolver функция, возвращающая QuestionEntity из БД по переданному ИД вопроса
      */
     public void replaceSessionQuestions(
             Quiz quiz,
@@ -83,9 +92,22 @@ public class QuizMapper {
                 "questionResolver cannot be null"
         );
 
+        clearSessionQuestions(session);
+        applySessionQuestions(session, quiz, questionResolver);
+    }
+
+    /** Удаляет все текущие вопросы сессии (готовит её к {@link #applySessionQuestions}).*/
+    public void clearSessionQuestions(QuizSessionEntity session) {
         // Keep the existing Hibernate-managed collection.
         session.getQuestions().clear();
+    }
 
+    /** Добавляет вопросы сессии по списку вопросов доменного квиза.*/
+    public void applySessionQuestions(
+            QuizSessionEntity session,
+            Quiz quiz,
+            Function<Integer, QuestionEntity> questionResolver
+    ) {
         List<Question> questions = quiz.getQuestions();
 
         for (int position = 0; position < questions.size(); position++) {
