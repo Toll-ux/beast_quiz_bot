@@ -13,13 +13,21 @@ public interface AdminBackendClient {
     /**DTO: user: поля из бд юзера
      */
 
-    void createFakeUser(String username, String nickname, int totalScore) throws HttpClientErrorException;
-    void createRealUser(long telegramId, String username, String nickname, int totalScore, boolean isAdmin)
-            throws HttpClientErrorException; //isUserReal всегда true
-    UserResponse readUser(long telegramId) throws HttpClientErrorException;
-    void updateUser(long telegramId, String username, String nickname, int totalScore, boolean isAdmin) throws HttpClientErrorException;
-    void deleteUser(long telegramId) throws HttpClientErrorException;
+    void createFakeUser(String username, String nickname, int totalScore);
 
+    UserResponse readUser(long telegramId);
+    List<UserResponse> readAllUsers();
+
+    void updateUser(
+            long telegramId,
+            String username,
+            String nickname,
+            int totalScore,
+            boolean isAdmin,
+            boolean isUserReal
+    );
+
+    void deleteUser(long telegramId);
 
     /**Promote user to admin, implementation of the check in the backend is needed
      * part of update user
@@ -31,12 +39,23 @@ public interface AdminBackendClient {
      * dto: question: поля из бд вопроса + список вариантов ответов, где один вариант помечен как правильный
      */
 
-    void createQuestion(String text, List<String> answers, Set<Integer> correctAnswerIndexes) throws HttpClientErrorException;
-    QuestionResponse readQuestion(long questionId) throws HttpClientErrorException;
-    void updateQuestion(long questionId, String text, List<String> answers, Set<Integer> correctAnswerIndexes)
-            throws HttpClientErrorException;
-    void deleteQuestion(long questionId) throws HttpClientErrorException;
+    void createQuestion(
+            String text,
+            List<String> answers,
+            Set<Integer> correctAnswerIndexes
+    );
 
+    QuestionResponse readQuestion(long questionId);
+    List<QuestionResponse> readAllQuestions();
+
+    void updateQuestion(
+            long questionId,
+            String text,
+            List<String> answers,
+            Set<Integer> correctAnswerIndexes
+    );
+
+    void deleteQuestion(long questionId);
     /**security checks for admin operations, only admin can perform these operations,
      * implementation of the check in the backend is needed
      *
@@ -44,6 +63,11 @@ public interface AdminBackendClient {
      * делать logout по времени
      */
 
-    /* TODO: Security checks */
+    // Authentication
+    void login(long telegramId, String password);
+    void setPassword(long telegramId, String password);
+    void logout();
+
+    boolean isAuthenticated();
 
 }
