@@ -2,7 +2,7 @@ package client;
 
 import client.dialog.AdminDialogHandler;
 import client.dialog.AdminDialogResponse;
-import client.api.AdminBackendRestClient;
+import config.AdminClientConfig;
 
 import java.io.InputStream;
 import java.io.PrintStream;
@@ -15,16 +15,10 @@ public class AdminClientApplication {
             "http://localhost:8082";
 
     public static void main(String[] args) {
-
-        String url = args.length > 0
-                ? args[0]
-                : DEFAULT_URL;
-
-        run(
-                System.in,
-                System.out,
-                telegramId -> new AdminDialogHandler(
-                        new AdminBackendRestClient(url),
+        String url = (args.length > 0) ? args[0]: DEFAULT_URL;
+        run(System.in, System.out, telegramId ->
+                new AdminDialogHandler(
+                        AdminClientConfig.createBackendRestClient(url),
                         telegramId
                 )
         );
