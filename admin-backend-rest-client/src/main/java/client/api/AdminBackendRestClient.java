@@ -29,6 +29,14 @@ public class AdminBackendRestClient implements AdminBackendClient {
     // =====================================================
 
     /**
+     * Clears authentication token
+     */
+    @Override
+    public void clearAuthentication() {
+        this.token = null;
+    }
+
+    /**
      * POST /admin/auth/login
      * Authenticates an admin and stores the received token.
      */
@@ -92,7 +100,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
                 .toBodilessEntity();
 
         // Clear local token only after successful logout.
-        this.token = null;
+        clearAuthentication();
     }
 
     /**
