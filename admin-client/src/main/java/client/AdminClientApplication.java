@@ -41,9 +41,19 @@ public class AdminClientApplication {
             outputStream.println("Welcome to the Quiz-bot Admin Console!");
             outputStream.print("Enter your Telegram ID: ");
 
-            long telegramId = Long.parseLong(
-                    scanner.nextLine().trim()
-            );
+            long telegramId;
+
+            while (true) {
+                String input = scanner.nextLine().trim();
+
+                try {
+                    telegramId = Long.parseLong(input);
+                    break;
+                } catch (NumberFormatException e) {
+                    outputStream.println("Invalid Telegram ID. Please enter an integer number in a single line with no spaces.");
+                    outputStream.print("Enter your Telegram ID: ");
+                }
+            }
 
             AdminDialogHandler handler =
                     handlerFactory.apply(telegramId);
