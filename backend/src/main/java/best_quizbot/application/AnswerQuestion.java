@@ -47,7 +47,7 @@ public class AnswerQuestion
 
         if (selectedAnswers == null)
             throw new NullPointerException(
-                    "Selected Answers can not be null"
+                    "Selected answers can not be null"
             );
         if (selectedAnswers.isEmpty())
             throw new IllegalArgumentException(

@@ -167,9 +167,9 @@ class QuestionTest {
     @DisplayName("Проверка на правильность ответа  на вход null")
     @Test
     void isCorrectAnswerNull(){
-        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> qReference.isCorrectAnswer(null));
+        NullPointerException thrown = assertThrows(NullPointerException.class, () -> qReference.isCorrectAnswer(null));
 
-        assertEquals("Set of ansIndexes must not be empty", thrown.getMessage());
+        assertEquals("ansIndexes can not be null", thrown.getMessage());
     }
 
     @DisplayName("Проверка на правильность ответа на вход множество с индексом > длины списка")

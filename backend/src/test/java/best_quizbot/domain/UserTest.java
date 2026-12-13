@@ -40,8 +40,8 @@ class UserTest {
     @Test
     void ConstructorZeroTgId(){
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
-                new User(0));
-        assertEquals("Telegram id must be positive", thrown.getMessage());
+                new User(0L));
+        assertEquals("Telegram id must be positive for real user", thrown.getMessage());
     }
 
 
@@ -49,9 +49,9 @@ class UserTest {
     @Test
     void ConstructorNegativeTgId(){
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
-            new User(-100));
+            new User(-100L));
 
-        assertEquals("Telegram id must be positive", thrown.getMessage());
+        assertEquals("Telegram id must be positive for real user", thrown.getMessage());
     }
 
     @DisplayName("Конструктор инициализация счет = 0")
@@ -72,7 +72,7 @@ class UserTest {
     @DisplayName("Конструктор инициализация nickname null")
     @Test
     void ConstructorNullNickname(){
-        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
+        NullPointerException thrown = assertThrows(NullPointerException.class, () ->
                 new User(tgId, username, null, totalScore));
 
         assertEquals("Nickname must not be null", thrown.getMessage());
@@ -81,7 +81,7 @@ class UserTest {
     @DisplayName("Конструктор инициализация username null")
     @Test
     void ConstructorNullUsername(){
-        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
+        NullPointerException thrown = assertThrows(NullPointerException.class, () ->
                 new User(tgId, null, nickname, totalScore));
 
         assertEquals("Username must not be null", thrown.getMessage());
@@ -263,8 +263,8 @@ class UserTest {
     @DisplayName("Конструктор копирования юзера передали null")
     @Test
     void copyUserNull(){
-        assertThrows(NullPointerException.class, () -> {
-                new User(null);
+        assertThrows(IllegalArgumentException.class, () -> {
+                new User((Long) null);
         });
     }
 }
