@@ -24,10 +24,11 @@ public class GetCurrentQuestionView {
      * execute - метод, возвращающий обзор текущего вопроса квиза из текущей сессии юзера
      * @param telegramId - tg ID юзера
      * @return обзор текущего вопроса в квизе активной сессии
+     * @throws IllegalArgumentException если telegramId <= 0
+     * @throws IllegalStateException если не нашлось активной сессии для этого telegramId
      */
     public QuestionView execute(long telegramId)
     {
-        /* Убедимся, что telegramId > 0*/
         if (telegramId <= 0)
             throw new IllegalArgumentException("Telegram id must be positive");
 

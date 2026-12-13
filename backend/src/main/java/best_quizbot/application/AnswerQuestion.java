@@ -22,29 +22,20 @@ public class AnswerQuestion
         this.quizRepository = quizRepository;
     }
     /**
-     * execute - метод, который закрепляет и проверяет ответ клиента на текущий вопрос текущей квиз сессии юзера
-     * @param telegramId
-     * @param questionId
-     * @param selectedAnswers
-     * @return возвращает по текущему вопросу: 1) правильный ли ответ, 2) список правильных ответов;
-     * по квизу: 3) текущее число очков, набранное за квиз, 4) завершен ли квиз.
+     * execute — закрепляет и проверяет ответ клиента на текущий вопрос
+     * активной квиз-сессии.
      *
-     * @throws IllegalArgumentException если telegramId или questionId некорректны;
-     *                                  если selectedAnswers пуст;
-     *                                  если selectedAnswers содержит индекс за пределами списка ответов;
-     *                                  если не удалось найти сессию в БД;
-     *                                  если не удалось обновить сессию в БД
-     * @throws NullPointerException если selectedAnswers равен null;
-     *                              если не удалось найти сессию в БД;
-     *                              если не удалось обновить сессию в БД
-     * @throws IllegalStateException если у юзера нет активного квиза;
-     *                               если вопрос, на который ожидался ответ не совпадает
-     *                               с переданным методу;
-     *                               если статус квиза не IN_PROGRESS;
-     *                               если не удалось обновить сессию в БД
-     * @throws NoSuchElementException если не удалось обновить сессию в БД
-     * @throws IndexOutOfBoundsException если индекс рассматриваемого вопроса выходит
-     *                                   за пределы списка вопросов в квизе
+     * @param telegramId идентификатор пользователя Telegram
+     * @param questionId идентификатор вопроса
+     * @param selectedAnswers множество выбранных ответов
+     * @return результат проверки ответа, правильные ответы, текущий счёт
+     *         и признак завершения квиза
+     *
+     * @throws IllegalArgumentException при нарушении входных ограничений
+     * @throws NullPointerException при некорректных входных данных
+     * @throws IllegalStateException при нарушении бизнес-ограничений
+     * @throws IndexOutOfBoundsException при некорректном обращении к спискам
+     * @throws NoSuchElementException при ошибках работы с репозиторием
      */
     public AnswerQuestionResult execute(long telegramId, int questionId, Set<Integer> selectedAnswers)
     {

@@ -21,11 +21,18 @@ public class FinishQuiz
     }
 
     /**
-     * finish - метод, который завершает квиз-сессию юзера со статусом квиза finished
-     * @param telegramId - тг id юзера
-     * @return сохраняет информацию в leaderboard- и user- репозитории
-     * @throws NullPointerException если не удалось найти сессию
-     * @throws IllegalArgumentException если не удалось найти сессию
+     * Завершает квиз-сессию пользователя и сохраняет результаты
+     * в репозиториях пользователя и лидерборда.
+     *
+     * @param telegramId идентификатор пользователя Telegram
+     * @return результат завершения квиза
+     *
+     * @throws IllegalArgumentException при нарушении входных ограничений
+     *                                  или ошибках обработки данных репозитория
+     * @throws IllegalStateException при нарушении бизнес-ограничений
+     *                               или некорректном состоянии квиза
+     * @throws NullPointerException при ошибках работы зависимостей
+     * @throws NoSuchElementException при отсутствии необходимых данных
      */
     public FinishQuizResult finish(long telegramId)
     {
@@ -57,11 +64,18 @@ public class FinishQuiz
     }
 
     /**
-     * abort - метод, который завершает квиз-сессию юзера со статусом квиза abort
-     * @param telegramId - тг id юзера
-     * @return сохраняет информацию в leaderboard- и user- репозитории
-     * @throws NullPointerException если не удалось найти сессию
-     * @throws IllegalArgumentException если не удалось найти сессию
+     * Прерывает квиз-сессию пользователя и сохраняет результаты
+     * в репозиториях пользователя и лидерборда.
+     *
+     * @param telegramId идентификатор пользователя Telegram
+     * @return результат прерывания квиза
+     *
+     * @throws IllegalArgumentException при нарушении входных ограничений
+     *                                  или ошибках обработки данных репозитория
+     * @throws IllegalStateException при нарушении бизнес-ограничений
+     *                               или некорректном состоянии квиза
+     * @throws NullPointerException при ошибках работы зависимостей
+     * @throws NoSuchElementException при отсутствии необходимых данных
      */
     public FinishQuizResult abort(long telegramId)
     {
@@ -91,22 +105,19 @@ public class FinishQuiz
     }
 
     /**
-     * persistAndReport - метод, отвечающий за отправку данных об очках юзера в репозитории
-     * @param session - Квиз-сессия юзера
-     * @param quiz - квиз
-     * @return FinishQuizResult - id сессии, счет квиза, счет очков юзера
-     * @throws NoSuchElementException если пользователя с таким идентификатором нет в БД или
-     *                                  сессии, привязанной к нему, не существует
-     * @throws IllegalStateException если пользователь не найден;
-     *                               при попытке назначить админу ADMIN;
-     *                               если не удалось обновить сессию в БД;
-     *  @throws NullPointerException если найденная сущность равна null;
-     *                               если username или nickname сущности равны null;
-     *                               если не удалось обновить сессию в БД
-     * @throws IllegalArgumentException если score за сессию < 0;
-     *                                  если telegramId <=0;
-     *                                  если не удалось преобразовать найденную сущность в доменный объект;
-     *                                  если не удалось обновить информацию в БД
+     * Сохраняет результаты квиза и обновляет суммарные очки пользователя
+     * в репозиториях.
+     *
+     * @param session квиз-сессия пользователя
+     * @param quiz квиз
+     * @return идентификатор сессии, счёт квиза и суммарный счёт пользователя
+     *
+     * @throws NoSuchElementException при отсутствии необходимых данных
+     * @throws IllegalStateException при нарушении бизнес-ограничений
+     *                               или некорректном состоянии зависимостей
+     * @throws NullPointerException при ошибках обработки данных зависимостей
+     * @throws IllegalArgumentException при нарушении входных ограничений
+     *                                  или ошибках обработки данных репозитория
      */
     private FinishQuizResult persistAndReport(QuizSession session, Quiz quiz)
     {
