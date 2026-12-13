@@ -13,11 +13,11 @@ public interface AdminBackendClient {
     //Users
     void createFakeUser(String username, String nickname, int totalScore);
 
-    UserResponse readUser(long telegramId);
+    UserResponse readUser(long userId);
     List<UserResponse> readAllUsers();
 
     void updateUser(
-            long telegramId,
+            long userId,
             String username,
             String nickname,
             int totalScore,
@@ -25,7 +25,7 @@ public interface AdminBackendClient {
             boolean isUserReal
     );
 
-    void deleteUser(long telegramId);
+    void deleteUser(long userId);
 
     /**CRUD operations for questions
      * Admin can't create or update a question without a right answer, implementation of the check in the backend is needed

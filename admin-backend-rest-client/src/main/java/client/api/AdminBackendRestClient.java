@@ -167,14 +167,14 @@ public class AdminBackendRestClient implements AdminBackendClient {
     }
 
     /**
-     * GET /admin/users/{telegramId}
+     * GET /admin/users/{userId}
      */
     @Override
-    public UserResponse readUser(long telegramId)
+    public UserResponse readUser(long userId)
             throws HttpClientErrorException, IllegalStateException {
 
         return authorized(restClient.get()
-                .uri("/admin/users/{telegramId}", telegramId))
+                .uri("/admin/users/{userId}", userId))
                 .retrieve()
                 .body(UserResponse.class);
     }
@@ -199,12 +199,12 @@ public class AdminBackendRestClient implements AdminBackendClient {
     }
 
     /**
-     * PUT /admin/users/{telegramId}
+     * PUT /admin/users/{userId}
      * Completely replaces user data.
      */
     @Override
     public void updateUser(
-            long telegramId,
+            long userId,
             String username,
             String nickname,
             int totalScore,
@@ -222,7 +222,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
                 );
 
         authorized(restClient.put()
-                .uri("/admin/users/{telegramId}", telegramId)
+                .uri("/admin/users/{userId}", userId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request))
                 .retrieve()
@@ -230,14 +230,14 @@ public class AdminBackendRestClient implements AdminBackendClient {
     }
 
     /**
-     * DELETE /admin/users/{telegramId}
+     * DELETE /admin/users/{userId}
      */
     @Override
-    public void deleteUser(long telegramId)
+    public void deleteUser(long userId)
             throws HttpClientErrorException, IllegalStateException {
 
         authorized(restClient.delete()
-                .uri("/admin/users/{telegramId}", telegramId))
+                .uri("/admin/users/{userId}", userId))
                 .retrieve()
                 .toBodilessEntity();
     }

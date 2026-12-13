@@ -290,7 +290,7 @@ public class AdminDialogHandler {
                 Real user: %s
                 --------------------------
                 """.formatted(
-                user.telegramId(),
+                user.userId(),
                 user.username(),
                 user.nickname(),
                 user.totalScore(),
@@ -478,10 +478,10 @@ public class AdminDialogHandler {
 
                 Users:
                 users
-                user|telegramId
+                user|userId
                 create-user|username|nickname|score
                 update-user|id|username|nickname|score|isAdmin|isReal
-                delete-user|telegramId
+                delete-user|userId
 
                 Questions:
                 questions
