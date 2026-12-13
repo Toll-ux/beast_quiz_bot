@@ -86,6 +86,36 @@ class JpaAdminQuestionRepositoryTest {
         assertEquals("Question not found with id: 999999", exp.getMessage());
     }
 
+
+    @DisplayName("updateQuestion уменьшает число ответов, переиспользуя старые position")
+    @Test
+    void updateQuestion_shrinksAnswerCountReusingPositions() {
+        repository.createQuestion(question);
+        int id = repository.getAllQuestions().get(0).id();
+
+        Question updated = new Question(id, "updated", List.of("only"), Set.of(0));
+        repository.updateQuestion(updated);
+
+        Question reloaded = repository.getQuestion(id);
+        assertEquals(List.of("only"), reloaded.answers());
+        assertEquals(Set.of(0), reloaded.correctAnswerIndexes());
+    }
+
+    @DisplayName("updateQuestion можно вызвать несколько раз подряд, не накапливая старые ответы")
+    @Test
+    void updateQuestion_multipleUpdatesDoNotAccumulateOldAnswers() {
+        repository.createQuestion(question);
+        int id = repository.getAllQuestions().get(0).id();
+
+        repository.updateQuestion(new Question(id, "v2", List.of("a", "b"), Set.of(0)));
+        repository.updateQuestion(new Question(id, "v3", List.of("c", "d", "e"), Set.of(1)));
+
+        Question reloaded = repository.getQuestion(id);
+        assertEquals("v3", reloaded.text());
+        assertEquals(List.of("c", "d", "e"), reloaded.answers());
+        assertEquals(Set.of(1), reloaded.correctAnswerIndexes());
+    }
+
     @DisplayName("deleteQuestion удаляет существующий вопрос")
     @Test
     void deleteQuestion_deletesExistingQuestion() {
