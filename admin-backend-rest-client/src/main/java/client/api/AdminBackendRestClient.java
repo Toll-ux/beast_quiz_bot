@@ -78,9 +78,10 @@ public class AdminBackendRestClient implements AdminBackendClient {
     /**
      * POST /admin/auth/logout
      * Invalidates the current session on the backend.
+     * @throws HttpClientErrorException when status isn't 200 and IllegalStateException when admin is not logged in
      */
     @Override
-    public void logout() throws HttpClientErrorException {
+    public void logout() throws HttpClientErrorException, IllegalStateException {
 
         String currentToken = requireToken();
 
@@ -116,9 +117,10 @@ public class AdminBackendRestClient implements AdminBackendClient {
 
     /**
      * Adds the Authorization header to a request.
+     * @throws IllegalStateException when admin is not logged in
      */
     private RestClient.RequestHeadersSpec<?> authorized(
-            RestClient.RequestHeadersSpec<?> request) {
+            RestClient.RequestHeadersSpec<?> request) throws IllegalStateException {
 
         return request.header(
                 "Authorization",
@@ -139,7 +141,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
             String username,
             String nickname,
             int totalScore
-    ) throws HttpClientErrorException {
+    ) throws HttpClientErrorException, IllegalStateException {
 
         CreateFakeUserRequest request =
                 new CreateFakeUserRequest(
@@ -161,7 +163,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
      */
     @Override
     public UserResponse readUser(long telegramId)
-            throws HttpClientErrorException {
+            throws HttpClientErrorException, IllegalStateException {
 
         return authorized(restClient.get()
                 .uri("/admin/users/{telegramId}", telegramId))
@@ -175,7 +177,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
      */
     @Override
     public List<UserResponse> readAllUsers()
-            throws HttpClientErrorException {
+            throws HttpClientErrorException, IllegalStateException {
 
         List<UserResponse> response = authorized(restClient.get()
                 .uri("/admin/users"))
@@ -200,7 +202,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
             int totalScore,
             boolean isAdmin,
             boolean isUserReal
-    ) throws HttpClientErrorException {
+    ) throws HttpClientErrorException, IllegalStateException {
 
         UpdateUserRequest request =
                 new UpdateUserRequest(
@@ -224,7 +226,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
      */
     @Override
     public void deleteUser(long telegramId)
-            throws HttpClientErrorException {
+            throws HttpClientErrorException, IllegalStateException {
 
         authorized(restClient.delete()
                 .uri("/admin/users/{telegramId}", telegramId))
@@ -244,7 +246,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
             String text,
             List<String> answers,
             Set<Integer> correctAnswerIndexes
-    ) throws HttpClientErrorException {
+    ) throws HttpClientErrorException, IllegalStateException {
 
         QuestionRequest request =
                 new QuestionRequest(
@@ -266,7 +268,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
      */
     @Override
     public QuestionResponse readQuestion(long questionId)
-            throws HttpClientErrorException {
+            throws HttpClientErrorException, IllegalStateException {
 
         return authorized(restClient.get()
                 .uri("/admin/questions/{id}", questionId))
@@ -279,7 +281,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
      */
     @Override
     public List<QuestionResponse> readAllQuestions()
-            throws HttpClientErrorException {
+            throws HttpClientErrorException, IllegalStateException {
 
         return authorized(restClient.get()
                 .uri("/admin/questions"))
@@ -299,7 +301,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
             String text,
             List<String> answers,
             Set<Integer> correctAnswerIndexes
-    ) throws HttpClientErrorException {
+    ) throws HttpClientErrorException, IllegalStateException {
 
         QuestionRequest request =
                 new QuestionRequest(
@@ -321,7 +323,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
      */
     @Override
     public void deleteQuestion(long questionId)
-            throws HttpClientErrorException {
+            throws HttpClientErrorException, IllegalStateException {
 
         authorized(restClient.delete()
                 .uri("/admin/questions/{id}", questionId))
