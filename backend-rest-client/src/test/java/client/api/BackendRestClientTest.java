@@ -1,5 +1,6 @@
 package client.api;
 
+import client.api.dto.request.AnswerQuestionRequest;
 import client.api.dto.response.*;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.io.IOException;
 import java.util.HashSet;
@@ -39,7 +40,6 @@ public class BackendRestClientTest {
                 server.url("/").toString()
         );
     }
-
     @AfterEach
     void tearDown() throws IOException {
         server.shutdown();
@@ -90,6 +90,7 @@ public class BackendRestClientTest {
 
     // ========================= START QUIZ
 
+    @DisplayName("StartQuiz тест")
     @Test
     void startQuiz_shouldSendPostRequest() throws Exception {
 
@@ -114,6 +115,7 @@ public class BackendRestClientTest {
 
     // ========================= ANSWER QUESTION
 
+    @DisplayName("AnswerQuestion тест")
     @Test
     void answerQuestion_shouldSendCorrectRequest()
             throws Exception {
@@ -155,6 +157,7 @@ public class BackendRestClientTest {
 
     // ========================= GET LEADERBOARD
 
+    @DisplayName("GetLeaderboard тест")
     @Test
     void getLeaderboard_shouldSendGetRequest()
             throws Exception {
@@ -185,6 +188,7 @@ public class BackendRestClientTest {
     }
 
     // ========================= GET CURRENT QUESTION
+    @DisplayName("GetCurrentQuestion тест")
     @Test
     void getCurrentQuestion_shouldSendGetRequest()
             throws Exception {
@@ -221,6 +225,7 @@ public class BackendRestClientTest {
 
     // ========================= ABORT QUIZ
 
+    @DisplayName("AbortQuiz тест")
     @Test
     void abortQuiz_shouldSendPostRequest()
             throws Exception {
@@ -248,6 +253,7 @@ public class BackendRestClientTest {
 
     // ========================= FINISH QUIZ
 
+    @DisplayName("finishQuiz тест")
     @Test
     void finishQuiz_shouldSendPostRequest()
             throws Exception {
@@ -275,6 +281,7 @@ public class BackendRestClientTest {
 
     // ========================= HTTP ERROR HANDLING
 
+    @DisplayName("Error handling")
     @Test
     void shouldConvertHttpErrorToBackendApiException()
             throws Exception {
@@ -301,6 +308,7 @@ public class BackendRestClientTest {
                 exception.getMessage());
     }
 
+    @DisplayName("Error handling")
     @Test
     void shouldHandleHttpErrorWithInvalidJsonBody() {
 
@@ -330,6 +338,7 @@ public class BackendRestClientTest {
     }
 
     @Test
+    @DisplayName("Error handling")
     void shouldHandleHttpErrorWithEmptyBody() {
 
         server.enqueue(
@@ -354,6 +363,7 @@ public class BackendRestClientTest {
     // ========================= BACKEND UNAVAILABLE
 
     @Test
+    @DisplayName("Error handling")
     void shouldConvertConnectionErrorToBackendUnavailableException()
             throws IOException {
 
@@ -377,7 +387,7 @@ public class BackendRestClientTest {
         );
     }
 
-    @DisplayName("")
+    @DisplayName("getQuestionCount тест")
     @Test
     void getQuestionCountReturnPositiveValue() throws Exception{
         server.enqueue(new MockResponse()
