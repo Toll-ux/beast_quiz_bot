@@ -1,6 +1,5 @@
 package client.api;
 
-import client.api.dto.request.AnswerQuestionRequest;
 import client.api.dto.response.*;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -13,9 +12,10 @@ import okhttp3.mockwebserver.RecordedRequest;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
 import java.util.HashSet;
@@ -53,6 +53,20 @@ public class BackendRestClientTest {
                 .setBody(mapper.writeValueAsString(body));
     }
 
+    private MockResponse errorResponse(
+            int status,
+            String code,
+            String message
+    ) throws IOException {
+
+        return new MockResponse()
+                .setResponseCode(status)
+                .setHeader("Content-Type", "application/json")
+                .setBody(mapper.writeValueAsString(
+                        new ErrorResponse(code, message)
+                ));
+    }
+
     private RecordedRequest takeRequest(
             String method,
             String path
@@ -60,11 +74,9 @@ public class BackendRestClientTest {
 
         RecordedRequest request = server.takeRequest();
 
+        assertNotNull(request);
         assertEquals(method, request.getMethod());
-        assertEquals(
-                path,
-                request.getRequestUrl().encodedPath()
-        );
+        assertEquals(path, request.getRequestUrl().encodedPath());
 
         return request;
     }
@@ -75,7 +87,9 @@ public class BackendRestClientTest {
         );
     }
 
-    // StartQuiz тест
+    // ========================= START QUIZ
+
+    @DisplayName("StartQuiz тест")
     @Test
     void startQuiz_shouldSendPostRequest() throws Exception {
 
@@ -98,7 +112,9 @@ public class BackendRestClientTest {
         assertEquals(10, body.get("questionCount").asInt());
     }
 
-    // AnswerQuestion тест
+    // ========================= ANSWER QUESTION
+
+    @DisplayName("AnswerQuestion тест")
     @Test
     void answerQuestion_shouldSendCorrectRequest()
             throws Exception {
@@ -138,8 +154,9 @@ public class BackendRestClientTest {
         assertEquals(Set.of(1, 3), chosen);
     }
 
-    // GetLeaderboard
+    // ========================= GET LEADERBOARD
 
+    @DisplayName("GetLeaderboard тест")
     @Test
     void getLeaderboard_shouldSendGetRequest()
             throws Exception {
@@ -169,7 +186,8 @@ public class BackendRestClientTest {
         assertEquals(0, request.getBody().size());
     }
 
-    // GetCurrentQuestion
+    // ========================= GET CURRENT QUESTION
+    @DisplayName("GetCurrentQuestion тест")
     @Test
     void getCurrentQuestion_shouldSendGetRequest()
             throws Exception {
@@ -204,7 +222,9 @@ public class BackendRestClientTest {
         assertEquals(0, request.getBody().size());
     }
 
-    // AbortQuiz
+    // ========================= ABORT QUIZ
+
+    @DisplayName("AbortQuiz тест")
     @Test
     void abortQuiz_shouldSendPostRequest()
             throws Exception {
@@ -230,6 +250,9 @@ public class BackendRestClientTest {
         assertEquals(12345L, body.get("telegramId").asLong());
     }
 
+    // ========================= FINISH QUIZ
+
+    @DisplayName("finishQuiz тест")
     @Test
     void finishQuiz_shouldSendPostRequest()
             throws Exception {
@@ -255,18 +278,125 @@ public class BackendRestClientTest {
         assertEquals(12345L, body.get("telegramId").asLong());
     }
 
-    // Error handling
+    // ========================= HTTP ERROR HANDLING
+
+    @DisplayName("Error handling")
     @Test
-    void startQuiz_shouldThrowExceptionOnBadRequest() {
+    void shouldConvertHttpErrorToBackendApiException()
+            throws Exception {
+
+        server.enqueue(errorResponse(
+                400,
+                "INVALID_REQUEST",
+                "Invalid question count"
+        ));
+
+        BackendApiException exception =
+                assertThrows(
+                        BackendApiException.class,
+                        () -> client.startQuiz(12345L, -1)
+                );
+
+        assertEquals(HttpStatus.BAD_REQUEST,
+                exception.getStatus());
+
+        assertEquals("INVALID_REQUEST",
+                exception.getCode());
+
+        assertEquals("Invalid question count",
+                exception.getMessage());
+    }
+
+    @DisplayName("Error handling")
+    @Test
+    void shouldHandleHttpErrorWithInvalidJsonBody() {
 
         server.enqueue(
                 new MockResponse()
-                        .setResponseCode(400)
+                        .setResponseCode(500)
+                        .setHeader("Content-Type", "application/json")
+                        .setBody("invalid json")
         );
 
-        assertThrows(
-                HttpClientErrorException.BadRequest.class,
-                () -> client.startQuiz(12345L, 10)
+        BackendApiException exception =
+                assertThrows(
+                        BackendApiException.class,
+                        () -> client.startQuiz(12345L, 10)
+                );
+
+        assertEquals(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                exception.getStatus()
         );
+
+        assertEquals("HTTP_ERROR", exception.getCode());
+        assertEquals(
+                "Backend returned an HTTP error",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    @DisplayName("Error handling")
+    void shouldHandleHttpErrorWithEmptyBody() {
+
+        server.enqueue(
+                new MockResponse()
+                        .setResponseCode(404)
+        );
+
+        BackendApiException exception =
+                assertThrows(
+                        BackendApiException.class,
+                        () -> client.getLeaderboard(12345L)
+                );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                exception.getStatus()
+        );
+
+        assertEquals("HTTP_ERROR", exception.getCode());
+    }
+
+    // ========================= BACKEND UNAVAILABLE
+
+    @Test
+    @DisplayName("Error handling")
+    void shouldConvertConnectionErrorToBackendUnavailableException()
+            throws IOException {
+
+        server.shutdown();
+
+        BackendUnavailableException exception =
+                assertThrows(
+                        BackendUnavailableException.class,
+                        () -> client.startQuiz(12345L, 10)
+                );
+
+        assertEquals(
+                "Backend is unavailable",
+                exception.getMessage()
+        );
+
+        assertNotNull(exception.getCause());
+        assertInstanceOf(
+                ResourceAccessException.class,
+                exception.getCause()
+        );
+    }
+
+    @DisplayName("getQuestionCount тест")
+    @Test
+    void getQuestionCountReturnPositiveValue() throws Exception{
+        server.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .addHeader("Content-Type", "application/json")
+                .setBody("""
+                {
+                    "availableQuestionCount": 5
+                }
+                """));
+        assertEquals(5, client.getQuestionCount().availableQuestionCount());
     }
 }

@@ -218,7 +218,7 @@ public class QuizApplicationServiceTest {
                 () -> service.answer(telegramId, 1, Set.of())
         );
 
-        assertTrue(thrown.getMessage().startsWith("selectedAnswers must not be Empty"));
+        assertEquals("Selected answers must not be Empty", thrown.getMessage());
     }
 
     @DisplayName("answer: передан null список ответов")
@@ -227,12 +227,12 @@ public class QuizApplicationServiceTest {
         QuizApplicationService service = createService();
         startQuiz(service);
 
-        IllegalArgumentException thrown = assertThrows(
-                IllegalArgumentException.class,
+        NullPointerException thrown = assertThrows(
+                NullPointerException.class,
                 () -> service.answer(telegramId, 1, null)
         );
 
-        assertTrue(thrown.getMessage().startsWith("selectedAnswers must not be Empty"));
+        assertEquals("Selected answers can not be null", thrown.getMessage());
     }
 
     @DisplayName("answer: нет активного квиза")
@@ -552,5 +552,11 @@ public class QuizApplicationServiceTest {
                 userRepo.findUserByTelegramId(telegramId).orElseThrow();
 
         assertEquals(finishResult.userTotalScore(), savedUser.getTotalScore());
+    }
+
+    @DisplayName("возвращает количество доступных вопросов")
+    @Test
+    void executeMoreQuestionCount(){
+        assertEquals(questionRepo.questions.size(), questionRepo.getCountOfAvailableQuestions());
     }
 }

@@ -2,11 +2,12 @@ package best_quizbot.domain;
 
 import java.util.Set;
 
-/**Domain - класс заглушка, чтобы смотреть ответы, ничего лучше не придумалось
+/**Domain - класс, который хранит результат проверки
+ * ответа пользователя на вопрос викторины
  *
- * @param correct
- * @param selectedAnswers
- * @param correctAnswers
+ * @param correct - правильно ли пользователь ответил
+ * @param selectedAnswers - какие варианты ответа выбрал пользователь
+ * @param correctAnswers - какие варианты ответа являются правильными
  */
 public record AnswerResult(
         boolean correct,

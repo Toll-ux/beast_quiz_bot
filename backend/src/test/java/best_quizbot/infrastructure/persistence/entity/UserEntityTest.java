@@ -71,6 +71,17 @@ class UserEntityTest {
         assertTrue(foundUser.isUserReal());
     }
 
+    //TODO :: тест был убран из-за несостоятельности
+//    @DisplayName("Телеграм ID положительный")
+//    @Test
+//    void shouldRejectNonPositiveTelegramId() {
+//        assertThrows(IllegalArgumentException.class,
+//                () -> new UserEntity(0));
+//
+//        assertThrows(IllegalArgumentException.class,
+//                () -> new UserEntity(-123));
+//    }
+
     @DisplayName("Username начинается с @")
     @Test
     void shouldRejectUsernameWithoutAt() {

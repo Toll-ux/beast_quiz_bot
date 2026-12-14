@@ -12,6 +12,11 @@ public class UserMapper {
 
     /**
      * Преобразует Domain User в UserEntity для сохранения в БД.
+     * @param user - доменный объект пользователя
+     * @throws IllegalArgumentException если была попытка сделать админа админом;
+     *                                  если у user totalScore < 0;
+     *                                  если не удалось установить nickname или username
+     *
      */
     public UserEntity toEntity(User user) {
         if (user == null)
@@ -44,6 +49,10 @@ public class UserMapper {
 
     /**
      * Преобразует UserEntity из БД в Domain User.
+     * @throws IllegalStateException при попытке назначить админу ADMIN
+     * @throws IllegalArgumentException если данные entity не соответствуют ограничениям домена
+     * @throws NullPointerException если entity == null
+     *                              если username или nickname null
      */
     public User toDomain(UserEntity entity) {
         if (entity == null)
@@ -64,6 +73,17 @@ public class UserMapper {
         return user;
     }
 
+    /** Обновляет данные пользователя в БД
+     *
+     * @param user - доменный объект пользователя
+     * @param entity - сущность пользователя
+     * @throws IllegalArgumentException если user или entity равны null;
+     *                                  если не удалось установить permissions;
+     *                                  если totalScore < 0;
+     *                                  если nickname пустой или равен null;
+     *                                  если username == null;
+     *                                  если username НЕ начинается с "@"
+     */
     public void updateEntity(User user, UserEntity entity) throws IllegalArgumentException {
         if (user == null || entity == null)
             throw new IllegalArgumentException("User and Entity must not be null");

@@ -192,7 +192,7 @@ class JpaQuizRepositoryTest {
     @Test
     void throwsWhenSavingNullSession() {
         assertThrows(
-                IllegalArgumentException.class,
+                NullPointerException.class,
                 () -> repository.saveQuizSession(null)
         );
     }

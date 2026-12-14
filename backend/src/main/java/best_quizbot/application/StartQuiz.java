@@ -10,6 +10,7 @@ import best_quizbot.domain.Quiz;
 import java.util.List;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 /**StartQuiz - отвечает за шаги (1) - (3) ReadMe (стартует сессию, получает вопросы для квиза)*/
@@ -32,10 +33,20 @@ public class StartQuiz
         this.clock = clock;
     }
     /**
+     * Создаёт и сохраняет новый квиз с игровой сессией для пользователя.
+     * Если у пользователя есть незавершённый квиз, новый не создаётся.
      *
-     * @param telegramId - id юзера
-     * @param questionsCount - количество вопросов
-     * @return true, если создали новый квиз и соответствующую сессию, иначе - false.
+     * @param telegramId идентификатор пользователя Telegram
+     * @param questionsCount количество вопросов в новом квизе
+     * @return true, если новая сессия создана и сохранена;
+     *         false, если у пользователя уже есть незавершённый квиз
+     *
+     * @throws IllegalArgumentException при нарушении входных ограничений
+     *                                   или ошибках работы репозиториев
+     * @throws NullPointerException при ошибках обработки данных зависимостей
+     * @throws IllegalStateException при нарушении бизнес-ограничений
+     *                               или некорректном состоянии зависимостей
+     * @throws NoSuchElementException при ошибках работы репозиториев
      */
     public boolean execute(long telegramId, int questionsCount)
     {
@@ -43,15 +54,22 @@ public class StartQuiz
             throw new IllegalArgumentException("Telegram id must be positive");
 
         // Проверяем, есть ли юзер в репозитории. Если нет - создаем
-        Optional<User> maybeUser = userRepository.findUserByTelegramId(telegramId);
+        Optional<User> maybeUser =
+                userRepository.findUserByTelegramId(telegramId);
         if (maybeUser.isEmpty())
         {
-            User newUser = new User(telegramId, "@Anonymous", "Anonymous", 0);
+            User newUser = new User(
+                    telegramId,
+                    "@Anonymous",
+                    "Anonymous",
+                    0
+            );
             userRepository.saveUserInfo(newUser);
         }
 
         // Проверяем, есть ли у юзера незаконченный квиз. Если есть, новый не создаем
-        Optional<QuizSession> maybeLastQuizSession = quizRepository.findQuizSessionByTelegramId(telegramId);
+        Optional<QuizSession> maybeLastQuizSession =
+                quizRepository.findQuizSessionByTelegramId(telegramId);
         if (maybeLastQuizSession.isPresent())
         {
             QuizSession lastQuizSession = maybeLastQuizSession.get();
@@ -73,8 +91,16 @@ public class StartQuiz
         {
             throw new IllegalArgumentException("questionCount must be positive");
         }
+        int availableQuestionCount = questionRepository.getCountOfAvailableQuestions();
+        if (questionsCount > availableQuestionCount)
+        {
+            throw new IllegalArgumentException(
+                    "questionCount must not exceed " + availableQuestionCount + " available questions"
+            );
+        }
         // ищем вопросы
-        List<Question> questions = questionRepository.findRandomQuestions(questionsCount);
+        List<Question> questions =
+                questionRepository.findRandomQuestions(questionsCount);
         if (questions == null || questions.isEmpty()) {
             throw new IllegalStateException("question list is empty");
         }
@@ -86,7 +112,8 @@ public class StartQuiz
         // квиз + id юзера + id сессии -> сессия
         int sessionId = generateSessionId();
         LocalDateTime now = LocalDateTime.now(clock);
-        QuizSession quizSession = new QuizSession(sessionId, telegramId, quiz, now);
+        QuizSession quizSession =
+                new QuizSession(sessionId, telegramId, quiz, now);
 
         // сохраняем сессию
         quizRepository.saveQuizSession(quizSession);
@@ -99,6 +126,8 @@ public class StartQuiz
      */
     public int generateSessionId()
     {
-        return (int) ((clock.millis() % Integer.MAX_VALUE) & 0x7FFFFFFF);
+        return (int) (
+                (clock.millis() % Integer.MAX_VALUE) & 0x7FFFFFFF
+        );
     }
 }
