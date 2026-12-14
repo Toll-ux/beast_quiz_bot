@@ -4,8 +4,14 @@ package client.api;
 import client.api.dto.request.*;
 import client.api.dto.response.*;
 import org.springframework.http.MediaType;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.web.client.RestClientResponseException;
+
+import java.io.IOException;
+import java.util.function.Supplier;
 
 import java.util.Set;
 
@@ -13,6 +19,7 @@ import java.util.Set;
 public class BackendRestClient implements QuizBackendClient
 {
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
 
     /// Конструктор BackendRestClient, принимает на вход базовый URL-адрес
     public BackendRestClient(String baseUrl)
@@ -20,36 +27,64 @@ public class BackendRestClient implements QuizBackendClient
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .build();
+
+        this.objectMapper = new ObjectMapper();
+    }
+
+    private <T> T executeRequest(Supplier<T> request) {
+        try {
+            return request.get();
+
+        } catch (RestClientResponseException e) {
+            ErrorResponse errorResponse;
+
+            try {
+                errorResponse = objectMapper.readValue(
+                        e.getResponseBodyAsByteArray(),
+                        ErrorResponse.class
+                );
+            } catch (IOException | RuntimeException parseException) {
+                errorResponse = new ErrorResponse(
+                        "HTTP_ERROR",
+                        "Backend returned an HTTP error"
+                );
+            }
+
+            throw new BackendApiException(
+                    e.getStatusCode(),
+                    errorResponse.code(),
+                    errorResponse.message()
+            );
+
+        } catch (ResourceAccessException e) {
+            throw new BackendUnavailableException(
+                    "Backend is unavailable",
+                    e
+            );
+        }
     }
 
     /**
      * Отправляет POST-запрос на backend, чтобы начать квиз юзера
      *
-      * @param telegramId телеграм ИД юзера
+     * @param telegramId телеграм ИД юзера
      * @param questionCount количество вопросов в новом кваизе
      * @return StartQuizResponse, содержащий информацию об успешном начале квиза
      */
     @Override
-    public StartQuizResponse startQuiz(long telegramId, int questionCount) throws HttpClientErrorException {
-        StartQuizRequest request = new StartQuizRequest(telegramId, questionCount);
+    public StartQuizResponse startQuiz(long telegramId, int questionCount) {
 
-        /// Строим запрос
-        return restClient.post()
-                .uri("/api/start")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(request)
-                .retrieve()
-                .onStatus(status -> status.value() != 200, (req, res) -> {
-                    throw HttpClientErrorException.create(
-                            res.getStatusCode(),
-                            "Invalid response for start quiz request: " + res.getStatusCode()
-                                    + " - " + res.getStatusText(),
-                            res.getHeaders(),
-                            null,
-                            null
-                    );
-                })
-                .body(StartQuizResponse.class);
+        StartQuizRequest request =
+                new StartQuizRequest(telegramId, questionCount);
+
+        return executeRequest(() ->
+                restClient.post()
+                        .uri("/api/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(request)
+                        .retrieve()
+                        .body(StartQuizResponse.class)
+        );
     }
 
 
@@ -63,26 +98,19 @@ public class BackendRestClient implements QuizBackendClient
      * и правильные варианты на отвеченный вопрос
      */
     @Override
-    public AnswerQuestionResponse answerQuestion(long telegramId, int questionId, Set<Integer> chosen) throws HttpClientErrorException {
-        AnswerQuestionRequest request = new AnswerQuestionRequest(telegramId, questionId, chosen);
+    public AnswerQuestionResponse answerQuestion(long telegramId, int questionId, Set<Integer> chosen) {
 
-        /// Строим запрос
-        return restClient.post()
-                .uri("/api/answer")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(request)
-                .retrieve()
-                .onStatus(status -> status.value() != 200, (req, res) -> {
-                    throw  HttpClientErrorException.create(
-                            res.getStatusCode(),
-                            "Invalid response for answer question request: " + res.getStatusCode()
-                                    + " - " + res.getStatusText(),
-                            res.getHeaders(),
-                            null,
-                            null
-                    );
-                })
-                .body(AnswerQuestionResponse.class);
+        AnswerQuestionRequest request =
+                new AnswerQuestionRequest(telegramId, questionId, chosen);
+
+        return executeRequest(() ->
+                restClient.post()
+                        .uri("/api/answer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(request)
+                        .retrieve()
+                        .body(AnswerQuestionResponse.class)
+        );
     }
 
     /**
@@ -92,26 +120,17 @@ public class BackendRestClient implements QuizBackendClient
      * @return GetCurrentQuestionViewResponse, содержащий информацию о следующем вопросе (обзор вопроса)
      */
     @Override
-    public GetCurrentQuestionViewResponse getCurrentQuestion(long telegramId) throws HttpClientErrorException {
+    public GetCurrentQuestionViewResponse getCurrentQuestion(long telegramId) {
 
-        /// Строим запрос
-        return restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/api/current_question")
-                        .queryParam("telegramId", telegramId)
-                        .build())
-                .retrieve()
-                .onStatus(status -> status.value() != 200, (req, res) -> {
-                    throw  HttpClientErrorException.create(
-                            res.getStatusCode(),
-                            "Invalid response for getCurrentQuestion request: " + res.getStatusCode()
-                                    + " - " + res.getStatusText(),
-                            res.getHeaders(),
-                            null,
-                            null
-                    );
-                })
-                .body(GetCurrentQuestionViewResponse.class);
+        return executeRequest(() ->
+                restClient.get()
+                        .uri(uriBuilder -> uriBuilder
+                                .path("/api/current_question")
+                                .queryParam("telegramId", telegramId)
+                                .build())
+                        .retrieve()
+                        .body(GetCurrentQuestionViewResponse.class)
+        );
     }
 
     /**
@@ -121,26 +140,19 @@ public class BackendRestClient implements QuizBackendClient
      * @return AbortQuizResponse, содержащий информацию о квизе - счет за квиз, обновленный счет юзера после квиза
      */
     @Override
-    public AbortQuizResponse abortQuiz(long telegramId) throws HttpClientErrorException {
-        AbortQuizRequest request = new AbortQuizRequest(telegramId);
+    public AbortQuizResponse abortQuiz(long telegramId) {
 
-        /// Строим запрос
-        return restClient.post()
-                .uri("/api/abort")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(request)
-                .retrieve()
-                .onStatus(status -> status.value() != 200, (req, res) -> {
-                    throw  HttpClientErrorException.create(
-                            res.getStatusCode(),
-                            "Invalid response for abort quiz request: " + res.getStatusCode()
-                                    + " - " + res.getStatusText(),
-                            res.getHeaders(),
-                            null,
-                            null
-                    );
-                })
-                .body(AbortQuizResponse.class);
+        AbortQuizRequest request =
+                new AbortQuizRequest(telegramId);
+
+        return executeRequest(() ->
+                restClient.post()
+                        .uri("/api/abort")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(request)
+                        .retrieve()
+                        .body(AbortQuizResponse.class)
+        );
     }
 
     /**
@@ -150,26 +162,19 @@ public class BackendRestClient implements QuizBackendClient
      * @return FinishQuizResponse, содержащий информацию о квизе - счет за квиз, обновленный счет юзера после квиза
      */
     @Override
-    public FinishQuizResponse finishQuiz(long telegramId) throws HttpClientErrorException {
-        FinishQuizRequest request = new FinishQuizRequest(telegramId);
+    public FinishQuizResponse finishQuiz(long telegramId) {
 
-        /// Строим запрос
-        return restClient.post()
-                .uri("/api/finish")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(request)
-                .retrieve()
-                .onStatus(status -> status.value() != 200, (req, res) -> {
-                    throw  HttpClientErrorException.create(
-                            res.getStatusCode(),
-                            "Invalid response for finish quiz request: " + res.getStatusCode()
-                                    + " - " + res.getStatusText(),
-                            res.getHeaders(),
-                            null,
-                            null
-                    );
-                })
-                .body(FinishQuizResponse.class);
+        FinishQuizRequest request =
+                new FinishQuizRequest(telegramId);
+
+        return executeRequest(() ->
+                restClient.post()
+                        .uri("/api/finish")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(request)
+                        .retrieve()
+                        .body(FinishQuizResponse.class)
+        );
     }
 
     /**
@@ -179,25 +184,16 @@ public class BackendRestClient implements QuizBackendClient
      * @return GetLeaderboardResponse с информацией из таблицы лидеров (топ юзеров + положение юзера в таблице лидеров)
      */
     @Override
-    public GetLeaderboardResponse getLeaderboard(long telegramId) throws HttpClientErrorException {
+    public GetLeaderboardResponse getLeaderboard(long telegramId) {
 
-        /// Строим запрос
-        return restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/api/leaderboard")
-                        .queryParam("telegramId", telegramId)
-                        .build())
-                .retrieve()
-                .onStatus(status -> status.value() != 200, (req, res) -> {
-                    throw  HttpClientErrorException.create(
-                            res.getStatusCode(),
-                            "Invalid response for leaderboard request: " + res.getStatusCode()
-                                    + " - " + res.getStatusText(),
-                            res.getHeaders(),
-                            null,
-                            null
-                    );
-                })
-                .body(GetLeaderboardResponse.class);
+        return executeRequest(() ->
+                restClient.get()
+                        .uri(uriBuilder -> uriBuilder
+                                .path("/api/leaderboard")
+                                .queryParam("telegramId", telegramId)
+                                .build())
+                        .retrieve()
+                        .body(GetLeaderboardResponse.class)
+        );
     }
 }
