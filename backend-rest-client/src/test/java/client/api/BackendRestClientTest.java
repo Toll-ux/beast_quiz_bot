@@ -1,6 +1,5 @@
 package client.api;
 
-import client.api.dto.request.AnswerQuestionRequest;
 import client.api.dto.response.*;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -15,7 +14,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
 
 import java.io.IOException;
@@ -76,7 +74,7 @@ public class BackendRestClientTest {
         );
     }
 
-    // StartQuiz тест
+    @DisplayName("StartQuiz тест")
     @Test
     void startQuiz_shouldSendPostRequest() throws Exception {
 
@@ -99,7 +97,7 @@ public class BackendRestClientTest {
         assertEquals(10, body.get("questionCount").asInt());
     }
 
-    // AnswerQuestion тест
+    @DisplayName("AnswerQuestion тест")
     @Test
     void answerQuestion_shouldSendCorrectRequest()
             throws Exception {
@@ -139,8 +137,7 @@ public class BackendRestClientTest {
         assertEquals(Set.of(1, 3), chosen);
     }
 
-    // GetLeaderboard
-
+    @DisplayName("GetLeaderboard тест")
     @Test
     void getLeaderboard_shouldSendGetRequest()
             throws Exception {
@@ -170,7 +167,7 @@ public class BackendRestClientTest {
         assertEquals(0, request.getBody().size());
     }
 
-    // GetCurrentQuestion
+    @DisplayName("GetCurrentQuestion тест")
     @Test
     void getCurrentQuestion_shouldSendGetRequest()
             throws Exception {
@@ -205,7 +202,7 @@ public class BackendRestClientTest {
         assertEquals(0, request.getBody().size());
     }
 
-    // AbortQuiz
+    @DisplayName("AbortQuiz тест")
     @Test
     void abortQuiz_shouldSendPostRequest()
             throws Exception {
@@ -231,6 +228,7 @@ public class BackendRestClientTest {
         assertEquals(12345L, body.get("telegramId").asLong());
     }
 
+    @DisplayName("finishQuiz тест")
     @Test
     void finishQuiz_shouldSendPostRequest()
             throws Exception {
@@ -256,7 +254,7 @@ public class BackendRestClientTest {
         assertEquals(12345L, body.get("telegramId").asLong());
     }
 
-    // Error handling
+    @DisplayName("Error handling")
     @Test
     void startQuiz_shouldThrowExceptionOnBadRequest() {
 
@@ -271,7 +269,7 @@ public class BackendRestClientTest {
         );
     }
 
-    @DisplayName("")
+    @DisplayName("getQuestionCount тест")
     @Test
     void getQuestionCountReturnPositiveValue() throws Exception{
         server.enqueue(new MockResponse()
