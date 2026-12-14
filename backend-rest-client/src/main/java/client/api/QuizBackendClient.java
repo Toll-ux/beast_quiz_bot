@@ -26,4 +26,6 @@ public interface QuizBackendClient {
     AbortQuizResponse abortQuiz(long telegramId) throws HttpClientErrorException;
 
     FinishQuizResponse finishQuiz(long telegramId) throws HttpClientErrorException;
+
+    AvailableQuestionCount getQuestionCount() throws BackendUnavailableException;
 }

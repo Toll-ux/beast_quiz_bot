@@ -40,4 +40,11 @@ public class JpaQuestionRepository implements QuestionRepository {
         return questionMapper.toDomainList(springDataRepo.findQuestionsUnique(questionsCount));
     }
 
+    /**
+     * @return количество вопросов в базе данных, доступных для квиза
+     */
+    @Override
+    public int getCountOfAvailableQuestions() {
+        return Math.toIntExact(springDataRepo.count());
+    }
 }

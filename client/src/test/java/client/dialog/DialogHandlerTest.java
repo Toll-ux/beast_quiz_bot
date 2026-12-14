@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.List;
 import java.util.Set;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.*;
 class DialogHandlerTest {
 
     private static final long TELEGRAM_ID = 12345L;
+    private static final int AVAILABLE_QUESTIONS = 4;
 
     private QuizBackendClient quizBackendClient;
     private DialogHandler dialogHandler;
@@ -27,6 +29,11 @@ class DialogHandlerTest {
     @BeforeEach
     void setUp() {
         quizBackendClient = mock(QuizBackendClient.class);
+
+        /// Команда p запрашивает у backend допустимую длину квиза
+        when(quizBackendClient.getQuestionCount())
+                .thenReturn(new AvailableQuestionCount(AVAILABLE_QUESTIONS));
+
         dialogHandler = new DialogHandler(quizBackendClient, TELEGRAM_ID);
     }
 
@@ -97,12 +104,33 @@ class DialogHandlerTest {
         DialogResponse response = dialogHandler.handleMessage("p");
 
         assertEquals(
-                "Please enter the desired quiz length:",
+                "Please enter the desired quiz length (1 to 4):",
                 response.message()
         );
         assertFalse(response.exitRequested());
 
-        verifyNoInteractions(quizBackendClient);
+        verify(quizBackendClient).getQuestionCount();
+        verifyNoMoreInteractions(quizBackendClient);
+    }
+
+    @DisplayName("Команда p при пустой базе вопросов не меняет состояние")
+    @Test
+    void handleMessage_playCommand_noQuestionsAvailable_staysInMainMenu() {
+        when(quizBackendClient.getQuestionCount())
+                .thenReturn(new AvailableQuestionCount(0));
+
+        DialogResponse response = dialogHandler.handleMessage("p");
+
+        assertEquals(
+                "There are no questions available yet. Please try again later.",
+                response.message()
+        );
+
+        /// Остались в MAIN_MENU: следующая команда трактуется как команда меню
+        DialogResponse next = dialogHandler.handleMessage("q");
+        assertTrue(next.exitRequested());
+
+        verify(quizBackendClient, never()).startQuiz(anyLong(), anyInt());
     }
 
     // -------------------- QUESTION COUNT --------------------
@@ -119,7 +147,9 @@ class DialogHandlerTest {
                 response.message()
         );
 
-        verifyNoInteractions(quizBackendClient);
+        /// Диапазон уже известен из команды p, повторных запросов к backend нет
+        verify(quizBackendClient).getQuestionCount();
+        verifyNoMoreInteractions(quizBackendClient);
     }
 
 // Переписать после реализации выброса исключения при превышении числа вопросов в базе данных
@@ -151,7 +181,8 @@ class DialogHandlerTest {
                 response.message()
         );
 
-        verifyNoInteractions(quizBackendClient);
+        verify(quizBackendClient).getQuestionCount();
+        verifyNoMoreInteractions(quizBackendClient);
     }
 
     @Test
@@ -220,8 +251,12 @@ class DialogHandlerTest {
 
         verify(quizBackendClient).startQuiz(TELEGRAM_ID, 2);
         verify(quizBackendClient, never()).getCurrentQuestion(TELEGRAM_ID);
+        /// Квиз не стартовал: проверка диапазона отработала на клиенте
+        verify(quizBackendClient).getQuestionCount();
+        verifyNoMoreInteractions(quizBackendClient);
     }
 
+    @DisplayName("Показывает ошибку, если backend отклонил запуск квиза")
     @Test
     @DisplayName("Недоступность backend при запуске квиза")
     void handleQuestionCount_backendUnavailable_returnsErrorMessage() {

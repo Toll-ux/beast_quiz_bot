@@ -26,6 +26,8 @@ public class QuizApplicationService
     private final AnswerQuestion answerQuestion;
     private final FinishQuiz finishQuiz;
     private final LeaderBoard leaderBoard;
+    /// Чтение количества доступных вопросов не требует отдельного сценария, поэтому репозиторий используется напрямую
+    private final QuestionRepository questionRepository;
 
     // Конструктор объекта QuizApplicationService на основе связки интерфейсов репозиториев вопросов, квизов, юзеров и лидерборда
     public QuizApplicationService(
@@ -34,12 +36,22 @@ public class QuizApplicationService
         UserRepository userRepository,
         Clock clock
     ) {
-        
+        this.questionRepository = questionRepository;
         this.startQuiz = new StartQuiz(userRepository, questionRepository, quizRepository, clock);
         this.getCurrentQuestionView = new GetCurrentQuestionView(quizRepository);
         this.answerQuestion = new AnswerQuestion(quizRepository);
         this.finishQuiz = new FinishQuiz(quizRepository, userRepository);
         this.leaderBoard = new LeaderBoard(userRepository);
+    }
+
+    /**
+     * Возвращает количество вопросов, доступных для квиза.
+     * Используется клиентом, чтобы подсказать пользователю допустимую длину квиза.
+     *
+     * @return количество доступных вопросов; 0, если вопросов нет
+     */
+    public int countOfAvailableQuestions() {
+        return questionRepository.getCountOfAvailableQuestions();
     }
 
     /**

@@ -289,6 +289,17 @@ class QuizRestControllerTest {
     // ---------------- MULTIPLE USERS ----------------
 
     @Test
+    @DisplayName("GET /api/available-question-count returns number of available questions")
+    void getAvailableQuestionCountReturn200AndNumberOfQuestions() throws Exception{
+        mockMvc.perform(get("/api/question-count"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.availableQuestionCount").value(3));
+
+    }
+
+    @Test
     @DisplayName("Direct method calls on QuizRestController verify correct DTO returns")
     void directControllerInvocations() {
         ResponseEntity<StartQuizResponse> startResponse = controller.start(new StartQuizRequest(12345, 2));

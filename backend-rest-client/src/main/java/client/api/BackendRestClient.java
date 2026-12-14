@@ -196,4 +196,22 @@ public class BackendRestClient implements QuizBackendClient
                         .body(GetLeaderboardResponse.class)
         );
     }
+
+
+    /**
+     * Отправляет GET-запрос на backend для получения количества доступных вопросов.
+     *
+     * @return AvailableQuestionCount, содержащий количество доступных вопросов
+     * @throws BackendApiException если backend вернул HTTP-ответ с ошибочным статусом
+     * @throws BackendUnavailableException если backend недоступен или произошла сетевая ошибка
+     */
+    @Override
+    public AvailableQuestionCount getQuestionCount() {
+        return executeRequest(() ->
+                restClient.get()
+                        .uri("/api/question-count")
+                        .retrieve()
+                        .body(AvailableQuestionCount.class)
+        );
+    }
 }
