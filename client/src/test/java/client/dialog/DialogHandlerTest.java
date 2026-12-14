@@ -143,7 +143,7 @@ class DialogHandlerTest {
         DialogResponse response = dialogHandler.handleMessage("abc");
 
         assertEquals(
-                "Please enter a valid whole number.",
+                "Please enter a valid number from 1 to 4.",
                 response.message()
         );
 
@@ -151,23 +151,6 @@ class DialogHandlerTest {
         verify(quizBackendClient).getQuestionCount();
         verifyNoMoreInteractions(quizBackendClient);
     }
-
-// Переписать после реализации выброса исключения при превышении числа вопросов в базе данных
-//
-//    @DisplayName("Ввод числа вопросов большего чем в базе вопросов (сейчас -4)")
-//    @Test
-//    void handleQuestionCount_numberGreaterThanFour_returnsError() {
-//        dialogHandler.handleMessage("p");
-//
-//        DialogResponse response = dialogHandler.handleMessage("5");
-//
-//        assertEquals(
-//                "Please enter a number from 1 to 4.",
-//                response.message()
-//        );
-//
-//        verifyNoInteractions(quizBackendClient);
-//    }
 
     @Test
     @DisplayName("Пустой ввод количества вопросов")
@@ -177,7 +160,7 @@ class DialogHandlerTest {
         DialogResponse response = dialogHandler.handleMessage("");
 
         assertEquals(
-                "Please enter a valid whole number.",
+                "Please enter a valid number from 1 to 4.",
                 response.message()
         );
 
@@ -186,25 +169,22 @@ class DialogHandlerTest {
     }
 
     @Test
-    @DisplayName("При вводе отрицательного количества запрос передается backend")
-    void handleQuestionCount_negativeNumber_callsBackend() {
-        dialogHandler.handleMessage("p");
+    @DisplayName("При вводе отрицательного количества вопросов запрос не передается backend")
+    void handleQuestionCount_negativeNumber_doesNotCallBackend() {
+        when(quizBackendClient.getQuestionCount())
+                .thenReturn(new AvailableQuestionCount(4));
 
-        when(quizBackendClient.startQuiz(TELEGRAM_ID, -1))
-                .thenThrow(new BackendApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "INVALID_ARGUMENT",
-                        "Invalid argument"
-                ));
+        dialogHandler.handleMessage("p");
 
         DialogResponse response = dialogHandler.handleMessage("-1");
 
         assertEquals(
-                "The provided data is invalid. Please check your input.",
+                "Please enter a number from 1 to 4.",
                 response.message()
         );
 
-        verify(quizBackendClient).startQuiz(TELEGRAM_ID, -1);
+        verify(quizBackendClient).getQuestionCount();
+        verify(quizBackendClient, never()).startQuiz(anyLong(), anyInt());
         verifyNoMoreInteractions(quizBackendClient);
     }
 
@@ -256,7 +236,6 @@ class DialogHandlerTest {
         verifyNoMoreInteractions(quizBackendClient);
     }
 
-    @DisplayName("Показывает ошибку, если backend отклонил запуск квиза")
     @Test
     @DisplayName("Недоступность backend при запуске квиза")
     void handleQuestionCount_backendUnavailable_returnsErrorMessage() {
