@@ -20,8 +20,16 @@ public class LeaderBoard {
         this.userRepository = userRepository;
     }
 
-    /**Функция берет топ 10 игроков из лидерборда и 1 игрок выше юзера, юзера и 1 ниже юзера.
-     * Их комбинирует и возвращает отсортированный список
+    /**
+     * Возвращает отсортированный список лидеров: топ-10 игроков
+     * и ближайшее окружение пользователя в лидерборде.
+     *
+     * @param telegramId идентификатор пользователя Telegram
+     * @return объединённый список записей лидерборда
+     *
+     * @throws IllegalArgumentException при нарушении входных ограничений
+     * @throws IllegalStateException при отсутствии необходимых данных лидерборда
+     * @throws NullPointerException при ошибках обработки данных репозитория
      */
     public  List<LeaderboardEntry> getUsersPosition(long telegramId){
         // топ 10

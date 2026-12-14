@@ -17,9 +17,9 @@ public class LeaderBoardTest {
     @DisplayName("getUsersPosition: нормальная работа")
     @Test
     void getUsersPositionNormal() {
-        User user1 = new User(10, "@alice", "Alice", 100);
-        User user2 = new User(20, "@bob", "Bob", 80);
-        User user3 = new User(30, "@charlie", "Charlie", 60);
+        User user1 = new User(10L, "@alice", "Alice", 100);
+        User user2 = new User(20L, "@bob", "Bob", 80);
+        User user3 = new User(30L, "@charlie", "Charlie", 60);
 
         userRepo.saveUserInfo(user1);
         userRepo.saveUserInfo(user2);
@@ -60,7 +60,7 @@ public class LeaderBoardTest {
     @Test
     void getUsersPositionUserNotFound() {
         userRepo.saveUserInfo(
-                new User(10, "@alice", "Alice", 100)
+                new User(10L, "@alice", "Alice", 100)
         );
 
         IllegalStateException thrown = assertThrows(
@@ -78,13 +78,13 @@ public class LeaderBoardTest {
     @Test
     void getUsersPositionCombinesTopTenAndUserSlice() {
         userRepo.saveUserInfo(
-                new User(10, "@alice", "Alice", 100)
+                new User(10L, "@alice", "Alice", 100)
         );
         userRepo.saveUserInfo(
-                new User(20, "@bob", "Bob", 80)
+                new User(20L, "@bob", "Bob", 80)
         );
         userRepo.saveUserInfo(
-                new User(30, "@charlie", "Charlie", 60)
+                new User(30L, "@charlie", "Charlie", 60)
         );
 
         List<LeaderboardEntry> result =
@@ -108,10 +108,10 @@ public class LeaderBoardTest {
     @Test
     void getUsersPositionUserOnFirstPlace() {
         userRepo.saveUserInfo(
-                new User(10, "@alice", "Alice", 100)
+                new User(10L, "@alice", "Alice", 100)
         );
         userRepo.saveUserInfo(
-                new User(20, "@bob", "Bob", 80)
+                new User(20L, "@bob", "Bob", 80)
         );
 
         List<LeaderboardEntry> result =
@@ -131,10 +131,10 @@ public class LeaderBoardTest {
     @Test
     void getUsersPositionUserOnLastPlace() {
         userRepo.saveUserInfo(
-                new User(10, "@alice", "Alice", 100)
+                new User(10L, "@alice", "Alice", 100)
         );
         userRepo.saveUserInfo(
-                new User(20, "@bob", "Bob", 80)
+                new User(20L, "@bob", "Bob", 80)
         );
 
         List<LeaderboardEntry> result =
@@ -156,7 +156,7 @@ public class LeaderBoardTest {
         for (int i = 1; i <= 15; i++) {
             userRepo.saveUserInfo(
                     new User(
-                            i,
+                            (long) i,
                             "@user" + i,
                             "User" + i,
                             (16 - i) * 10
@@ -189,13 +189,13 @@ public class LeaderBoardTest {
     @Test
     void getUsersPositionDoesNotDuplicateEntries() {
         userRepo.saveUserInfo(
-                new User(10, "@alice", "Alice", 100)
+                new User(10L, "@alice", "Alice", 100)
         );
         userRepo.saveUserInfo(
-                new User(20, "@bob", "Bob", 80)
+                new User(20L, "@bob", "Bob", 80)
         );
         userRepo.saveUserInfo(
-                new User(30, "@charlie", "Charlie", 60)
+                new User(30L, "@charlie", "Charlie", 60)
         );
 
         List<LeaderboardEntry> result =
@@ -211,13 +211,13 @@ public class LeaderBoardTest {
     @Test
     void getUsersPositionEqualScores() {
         userRepo.saveUserInfo(
-                new User(30, "@charlie", "Charlie", 100)
+                new User(30L, "@charlie", "Charlie", 100)
         );
         userRepo.saveUserInfo(
-                new User(10, "@alice", "Alice", 100)
+                new User(10L, "@alice", "Alice", 100)
         );
         userRepo.saveUserInfo(
-                new User(20, "@bob", "Bob", 50)
+                new User(20L, "@bob", "Bob", 50)
         );
 
         List<LeaderboardEntry> result =

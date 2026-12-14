@@ -66,4 +66,12 @@ public class HardcodedQuestionRepository implements QuestionRepository{
                 shuffledQuestions.subList(0, questionsCount)
         );
     }
+
+    /**
+     * @return количество вопросов, доступных для квиза
+     */
+    @Override
+    public int getCountOfAvailableQuestions(){
+        return questions.size();
+    }
 }

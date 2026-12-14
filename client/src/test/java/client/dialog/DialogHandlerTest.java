@@ -1,6 +1,8 @@
 
 package client.dialog;
 
+import client.api.BackendApiException;
+import client.api.BackendUnavailableException;
 import client.api.QuizBackendClient;
 import client.api.dto.response.*;
 
@@ -19,6 +21,7 @@ import static org.mockito.Mockito.*;
 class DialogHandlerTest {
 
     private static final long TELEGRAM_ID = 12345L;
+    private static final int AVAILABLE_QUESTIONS = 4;
 
     private QuizBackendClient quizBackendClient;
     private DialogHandler dialogHandler;
@@ -26,6 +29,11 @@ class DialogHandlerTest {
     @BeforeEach
     void setUp() {
         quizBackendClient = mock(QuizBackendClient.class);
+
+        /// Команда p запрашивает у backend допустимую длину квиза
+        when(quizBackendClient.getQuestionCount())
+                .thenReturn(new AvailableQuestionCount(AVAILABLE_QUESTIONS));
+
         dialogHandler = new DialogHandler(quizBackendClient, TELEGRAM_ID);
     }
 
@@ -96,18 +104,39 @@ class DialogHandlerTest {
         DialogResponse response = dialogHandler.handleMessage("p");
 
         assertEquals(
-                "Please enter the desired quiz length:",
+                "Please enter the desired quiz length (1 to 4):",
                 response.message()
         );
         assertFalse(response.exitRequested());
 
-        verifyNoInteractions(quizBackendClient);
+        verify(quizBackendClient).getQuestionCount();
+        verifyNoMoreInteractions(quizBackendClient);
+    }
+
+    @DisplayName("Команда p при пустой базе вопросов не меняет состояние")
+    @Test
+    void handleMessage_playCommand_noQuestionsAvailable_staysInMainMenu() {
+        when(quizBackendClient.getQuestionCount())
+                .thenReturn(new AvailableQuestionCount(0));
+
+        DialogResponse response = dialogHandler.handleMessage("p");
+
+        assertEquals(
+                "There are no questions available yet. Please try again later.",
+                response.message()
+        );
+
+        /// Остались в MAIN_MENU: следующая команда трактуется как команда меню
+        DialogResponse next = dialogHandler.handleMessage("q");
+        assertTrue(next.exitRequested());
+
+        verify(quizBackendClient, never()).startQuiz(anyLong(), anyInt());
     }
 
     // -------------------- QUESTION COUNT --------------------
 
-    @DisplayName("Ввод отличный от числа при WAITING_FOR_QUESTION_COUNT")
     @Test
+    @DisplayName("Ввод нечислового значения количества вопросов")
     void handleQuestionCount_nonNumericInput_returnsError() {
         dialogHandler.handleMessage("p");
 
@@ -118,50 +147,62 @@ class DialogHandlerTest {
                 response.message()
         );
 
-        verifyNoInteractions(quizBackendClient);
+        /// Диапазон уже известен из команды p, повторных запросов к backend нет
+        verify(quizBackendClient).getQuestionCount();
+        verifyNoMoreInteractions(quizBackendClient);
     }
 
-    @DisplayName("Ввод 0 при WAITING_FOR_QUESTION_COUNT")
     @Test
-    void handleQuestionCount_zero_returnsError() {
+    @DisplayName("Пустой ввод количества вопросов")
+    void handleQuestionCount_emptyInput_returnsError() {
         dialogHandler.handleMessage("p");
 
-        DialogResponse response = dialogHandler.handleMessage("0");
+        DialogResponse response = dialogHandler.handleMessage("");
+
+        assertEquals(
+                "Please enter a valid number from 1 to 4.",
+                response.message()
+        );
+
+        verify(quizBackendClient).getQuestionCount();
+        verifyNoMoreInteractions(quizBackendClient);
+    }
+
+    @Test
+    @DisplayName("При вводе отрицательного количества вопросов запрос не передается backend")
+    void handleQuestionCount_negativeNumber_doesNotCallBackend() {
+        when(quizBackendClient.getQuestionCount())
+                .thenReturn(new AvailableQuestionCount(4));
+
+        dialogHandler.handleMessage("p");
+
+        DialogResponse response = dialogHandler.handleMessage("-1");
 
         assertEquals(
                 "Please enter a number from 1 to 4.",
                 response.message()
         );
 
-        verifyNoInteractions(quizBackendClient);
+        verify(quizBackendClient).getQuestionCount();
+        verify(quizBackendClient, never()).startQuiz(anyLong(), anyInt());
+        verifyNoMoreInteractions(quizBackendClient);
     }
 
-    @DisplayName("Ввод числа вопросов большего чем в базе вопросов (сейчас -4)")
     @Test
-    void handleQuestionCount_numberGreaterThanFour_returnsError() {
-        dialogHandler.handleMessage("p");
-
-        DialogResponse response = dialogHandler.handleMessage("5");
-
-        assertEquals(
-                "Please enter a number from 1 to 4.",
-                response.message()
-        );
-
-        verifyNoInteractions(quizBackendClient);
-    }
-
-    @DisplayName("Показывает ошибку, если backend отклонил запуск квиза")
-    @Test
-    void handleQuestionCount_startQuizReturnsBadRequest_returnsErrorMessage() {
+    @DisplayName("Ошибка INVALID_ARGUMENT при запуске квиза")
+    void handleQuestionCount_invalidArgument_returnsErrorMessage() {
         when(quizBackendClient.startQuiz(TELEGRAM_ID, 2))
-                .thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST));
+                .thenThrow(new BackendApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "INVALID_ARGUMENT",
+                        "Invalid argument"
+                ));
 
         dialogHandler.handleMessage("p");
         DialogResponse response = dialogHandler.handleMessage("2");
 
         assertEquals(
-                "An error occurred while starting the quiz. Please try again.",
+                "The provided data is invalid. Please check your input.",
                 response.message()
         );
         assertFalse(response.exitRequested());
@@ -170,29 +211,97 @@ class DialogHandlerTest {
         verify(quizBackendClient, never()).getCurrentQuestion(TELEGRAM_ID);
     }
 
-    @DisplayName("Показывает ошибку, если backend вернул 400 при получении вопроса")
     @Test
-    void handleQuestionCount_getCurrentQuestionReturnsBadRequest_returnsErrorMessage() {
+    @DisplayName("Ошибка INVALID_STATE при запуске квиза")
+    void handleQuestionCount_invalidState_returnsErrorMessage() {
         when(quizBackendClient.startQuiz(TELEGRAM_ID, 2))
-                .thenReturn(new StartQuizResponse(true));
-        when(quizBackendClient.getCurrentQuestion(TELEGRAM_ID))
-                .thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST));
+                .thenThrow(new BackendApiException(
+                        HttpStatus.CONFLICT,
+                        "INVALID_STATE",
+                        "Invalid state"
+                ));
 
         dialogHandler.handleMessage("p");
         DialogResponse response = dialogHandler.handleMessage("2");
 
         assertEquals(
-                "An error occurred while fetching the question. Please try again.",
+                "This action is not available in the current quiz state.",
+                response.message()
+        );
+
+        verify(quizBackendClient).startQuiz(TELEGRAM_ID, 2);
+        verify(quizBackendClient, never()).getCurrentQuestion(TELEGRAM_ID);
+        /// Квиз не стартовал: проверка диапазона отработала на клиенте
+        verify(quizBackendClient).getQuestionCount();
+        verifyNoMoreInteractions(quizBackendClient);
+    }
+
+    @Test
+    @DisplayName("Недоступность backend при запуске квиза")
+    void handleQuestionCount_backendUnavailable_returnsErrorMessage() {
+        when(quizBackendClient.startQuiz(TELEGRAM_ID, 2))
+                .thenThrow(new BackendUnavailableException(
+                        "Backend unavailable",
+                        new RuntimeException("Connection refused")
+                ));
+
+        dialogHandler.handleMessage("p");
+        DialogResponse response = dialogHandler.handleMessage("2");
+
+        assertEquals(
+                "The quiz service is temporarily unavailable. Please try again later.",
                 response.message()
         );
         assertFalse(response.exitRequested());
 
         verify(quizBackendClient).startQuiz(TELEGRAM_ID, 2);
+        verify(quizBackendClient, never()).getCurrentQuestion(TELEGRAM_ID);
+    }
+
+    @Test
+    @DisplayName("Неизвестная ошибка backend при запуске квиза")
+    void handleQuestionCount_unexpectedApiError_returnsInternalErrorMessage() {
+        when(quizBackendClient.startQuiz(TELEGRAM_ID, 2))
+                .thenThrow(new BackendApiException(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "INTERNAL_ERROR",
+                        "Internal server error"
+                ));
+
+        dialogHandler.handleMessage("p");
+        DialogResponse response = dialogHandler.handleMessage("2");
+
+        assertEquals(
+                "An internal error occurred while starting the quiz. Please try again later.",
+                response.message()
+        );
+    }
+
+    @Test
+    @DisplayName("Ошибка получения первого вопроса")
+    void handleQuestionCount_getCurrentQuestionFails_returnsErrorMessage() {
+        when(quizBackendClient.getCurrentQuestion(TELEGRAM_ID))
+                .thenThrow(new BackendApiException(
+                        HttpStatus.CONFLICT,
+                        "INVALID_STATE",
+                        "Invalid state"
+                ));
+
+        dialogHandler.handleMessage("p");
+        DialogResponse response = dialogHandler.handleMessage("2");
+
+        assertEquals(
+                "This action is not available in the current quiz state.",
+                response.message()
+        );
+
+        verify(quizBackendClient).startQuiz(TELEGRAM_ID, 2);
         verify(quizBackendClient).getCurrentQuestion(TELEGRAM_ID);
     }
 
-    @DisplayName("Начинает квиз и показывает первый вопрос")
+
     @Test
+    @DisplayName("Успешный запуск квиза и отображение первого вопроса")
     void handleQuestionCount_validInput_startsQuizAndShowsFirstQuestion() {
         GetCurrentQuestionViewResponse question = createQuestion();
 
@@ -216,8 +325,8 @@ class DialogHandlerTest {
 
     // -------------------- ANSWERS --------------------
 
-    @DisplayName("Ввод отличных от чисел ответов на вопрос")
     @Test
+    @DisplayName("Ввод нечислового ответа")
     void handleAnswer_nonNumericInput_returnsError() {
         startQuizAndShowQuestion();
 
@@ -232,8 +341,8 @@ class DialogHandlerTest {
                 .answerQuestion(anyLong(), anyInt(), anySet());
     }
 
-    @DisplayName("Номер ответа выходит за допустимый диапазон вариантов ответа")
     @Test
+    @DisplayName("Номер ответа выходит за допустимый диапазон")
     void handleAnswer_answerOutsideRange_returnsError() {
         startQuizAndShowQuestion();
 
@@ -264,21 +373,73 @@ class DialogHandlerTest {
                 .answerQuestion(anyLong(), anyInt(), anySet());
     }
 
-    @DisplayName("Показывает ошибку, если backend вернул 400 при отправке ответа")
+
     @Test
-    void handleAnswer_answerQuestionReturnsBadRequest_returnsErrorMessage() {
+    @DisplayName("Ошибка INVALID_ARGUMENT при отправке ответа")
+    void handleAnswer_invalidArgument_returnsErrorMessage() {
         startQuizAndShowQuestion();
-        when(quizBackendClient.answerQuestion(TELEGRAM_ID, 100, Set.of(0)))
-                .thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST));
+
+        when(quizBackendClient.answerQuestion(
+                TELEGRAM_ID, 100, Set.of(0)
+        )).thenThrow(new BackendApiException(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_ARGUMENT",
+                "Invalid argument"
+        ));
 
         DialogResponse response = dialogHandler.handleMessage("1");
 
         assertEquals(
-                "An error occurred while submitting your answer. Please try again.",
+                "The provided data is invalid. Please check your input.",
                 response.message()
         );
         assertFalse(response.exitRequested());
-        verify(quizBackendClient, times(1)).getCurrentQuestion(TELEGRAM_ID);
+
+        verify(quizBackendClient).answerQuestion(
+                TELEGRAM_ID, 100, Set.of(0)
+        );
+    }
+
+    @Test
+    @DisplayName("Ошибка INVALID_STATE при отправке ответа")
+    void handleAnswer_invalidState_returnsErrorMessage() {
+        startQuizAndShowQuestion();
+
+        when(quizBackendClient.answerQuestion(
+                TELEGRAM_ID, 100, Set.of(0)
+        )).thenThrow(new BackendApiException(
+                HttpStatus.CONFLICT,
+                "INVALID_STATE",
+                "Invalid state"
+        ));
+
+        DialogResponse response = dialogHandler.handleMessage("1");
+
+        assertEquals(
+                "This action is not available in the current quiz state.",
+                response.message()
+        );
+    }
+
+    @Test
+    @DisplayName("Недоступность backend при отправке ответа")
+    void handleAnswer_backendUnavailable_returnsErrorMessage() {
+        startQuizAndShowQuestion();
+
+        when(quizBackendClient.answerQuestion(
+                TELEGRAM_ID, 100, Set.of(0)
+        )).thenThrow(new BackendUnavailableException(
+                "Backend unavailable",
+                new RuntimeException("Connection refused")
+        ));
+
+        DialogResponse response = dialogHandler.handleMessage("1");
+
+        assertEquals(
+                "The quiz service is temporarily unavailable. Please try again later.",
+                response.message()
+        );
+        assertFalse(response.exitRequested());
     }
 
     @DisplayName("Вывод при праввильном ответе на вопрос")
@@ -420,40 +581,92 @@ class DialogHandlerTest {
         assertEquals("Goodbye!", menuResponse.message());
     }
 
-    @DisplayName("Показывает ошибку, если backend вернул 400 при завершении квиза")
     @Test
-    void handleAnswer_finishQuizReturnsBadRequest_returnsErrorMessage() {
+    @DisplayName("Ошибка INVALID_STATE при завершении квиза")
+    void handleAnswer_finishQuizInvalidState_returnsErrorMessage() {
+        when(quizBackendClient.getCurrentQuestion(TELEGRAM_ID))
+                .thenReturn(createQuestion());
+
         when(quizBackendClient.answerQuestion(
                 eq(TELEGRAM_ID),
                 eq(100),
                 eq(Set.of(0))
-        )).thenReturn(new AnswerQuestionResponse(true, List.of(0), 0, true));
-        when(quizBackendClient.finishQuiz(TELEGRAM_ID))
-                .thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST));
+        )).thenReturn(
+                new AnswerQuestionResponse(true, List.of(0), 0, true)
+        );
 
-        startQuizAndShowQuestion();
+        when(quizBackendClient.finishQuiz(TELEGRAM_ID))
+                .thenThrow(new BackendApiException(
+                        HttpStatus.CONFLICT,
+                        "INVALID_STATE",
+                        "Invalid state"
+                ));
+
+        dialogHandler.handleMessage("p");
+        dialogHandler.handleMessage("2");
+
         DialogResponse response = dialogHandler.handleMessage("1");
 
         assertEquals(
-                "An error occurred while finishing the quiz. Please try again.",
+                "This action is not available in the current quiz state.",
                 response.message()
         );
         assertFalse(response.exitRequested());
+
         verify(quizBackendClient).finishQuiz(TELEGRAM_ID);
     }
 
     // -------------------- LEADERBOARD --------------------
 
-    @DisplayName("Вывод доски лидеров: в репозитории еще нет пользователей")
     @Test
-    void showLeaderboard_emptyLeaderboard_returnsFirstPlaceMessage() {
+    @DisplayName("Ошибка INVALID_ARGUMENT при получении пустой доски лидеров")
+    void showLeaderboard_invalidArgument_returnsErrorMessage() {
         when(quizBackendClient.getLeaderboard(TELEGRAM_ID))
-                .thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST));
+                .thenThrow(new BackendApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "INVALID_ARGUMENT",
+                        "Invalid argument"
+                ));
 
         DialogResponse response = dialogHandler.handleMessage("l");
 
         assertEquals(
-                "Apparently you can be first in our repository!",
+                "The provided data is invalid. Please check your input.",
+                response.message()
+        );
+    }
+
+    @Test
+    @DisplayName("Ошибка INVALID_STATE при получении доски лидеров")
+    void showLeaderboard_invalidState_returnsErrorMessage() {
+        when(quizBackendClient.getLeaderboard(TELEGRAM_ID))
+                .thenThrow(new BackendApiException(
+                        HttpStatus.CONFLICT,
+                        "INVALID_STATE",
+                        "Invalid state"
+                ));
+
+        DialogResponse response = dialogHandler.handleMessage("l");
+
+        assertEquals(
+                "This action is not available in the current quiz state.",
+                response.message()
+        );
+    }
+
+    @Test
+    @DisplayName("Недоступность backend при получении доски лидеров")
+    void showLeaderboard_backendUnavailable_returnsErrorMessage() {
+        when(quizBackendClient.getLeaderboard(TELEGRAM_ID))
+                .thenThrow(new BackendUnavailableException(
+                        "Backend unavailable",
+                        new RuntimeException("Connection refused")
+                ));
+
+        DialogResponse response = dialogHandler.handleMessage("l");
+
+        assertEquals(
+                "The quiz service is temporarily unavailable. Please try again later.",
                 response.message()
         );
     }

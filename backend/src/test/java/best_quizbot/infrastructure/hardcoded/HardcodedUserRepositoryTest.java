@@ -402,9 +402,9 @@ class HardcodedUserRepositoryTest {
         HardcodedUserRepository repository =
                 new HardcodedUserRepository();
 
-        repository.saveUserInfo(new User(11, "", "Alice", 100));
-        repository.saveUserInfo(new User(22, "", "Bob", 300));
-        repository.saveUserInfo(new User(33, "", "Robin", 200));
+        repository.saveUserInfo(new User(11L, "", "Alice", 100));
+        repository.saveUserInfo(new User(22L, "", "Bob", 300));
+        repository.saveUserInfo(new User(33L, "", "Robin", 200));
 
         List<LeaderboardEntry> result =
                 repository.findTopTen();
@@ -420,8 +420,8 @@ class HardcodedUserRepositoryTest {
         HardcodedUserRepository repository =
                 new HardcodedUserRepository();
 
-        repository.saveUserInfo(new User(11, "", "Alice", 100));
-        repository.saveUserInfo(new User(22, "", "Bob", 300));
+        repository.saveUserInfo(new User(11L, "", "Alice", 100));
+        repository.saveUserInfo(new User(22L, "", "Bob", 300));
 
         List<LeaderboardEntry> result =
                 repository.findTopTen();
@@ -455,9 +455,9 @@ class HardcodedUserRepositoryTest {
         HardcodedUserRepository repository =
                 new HardcodedUserRepository();
 
-        repository.saveUserInfo(new User(11, "", "Alice", 100));
-        repository.saveUserInfo(new User(33, "", "Robin", 200));
-        repository.saveUserInfo(new User(22, "", "Bob", 300));
+        repository.saveUserInfo(new User(11L, "", "Alice", 100));
+        repository.saveUserInfo(new User(33L, "", "Robin", 200));
+        repository.saveUserInfo(new User(22L, "", "Bob", 300));
 
         List<LeaderboardEntry> result =
                 repository.findUserAndClosest(33);
@@ -537,9 +537,9 @@ class HardcodedUserRepositoryTest {
         HardcodedUserRepository repository =
                 new HardcodedUserRepository();
 
-        repository.saveUserInfo(new User(11, "", "Alice", 100));
-        repository.saveUserInfo(new User(33, "", "Robin", 200));
-        repository.saveUserInfo(new User(22, "", "Bob", 300));
+        repository.saveUserInfo(new User(11L, "", "Alice", 100));
+        repository.saveUserInfo(new User(33L, "", "Robin", 200));
+        repository.saveUserInfo(new User(22L, "", "Bob", 300));
 
         List<LeaderboardEntry> result =
                 repository.findUserAndClosest(22);
@@ -567,9 +567,9 @@ class HardcodedUserRepositoryTest {
         HardcodedUserRepository repository =
                 new HardcodedUserRepository();
 
-        repository.saveUserInfo(new User(11, "", "Alice", 100));
-        repository.saveUserInfo(new User(33, "", "Robin", 200));
-        repository.saveUserInfo(new User(22, "", "Bob", 300));
+        repository.saveUserInfo(new User(11L, "", "Alice", 100));
+        repository.saveUserInfo(new User(33L, "", "Robin", 200));
+        repository.saveUserInfo(new User(22L, "", "Bob", 300));
 
         List<LeaderboardEntry> result =
                 repository.findUserAndClosest(11);

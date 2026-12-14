@@ -94,7 +94,7 @@ public class AnswerQuestionTest {
         IllegalArgumentException thrown = Assertions.assertThrows(IllegalArgumentException.class, () ->
                 aq.execute(telegramId, questionId, Set.of()));
 
-        Assertions.assertEquals("selectedAnswers must not be Empty", thrown.getMessage());
+        Assertions.assertEquals("Selected answers must not be Empty", thrown.getMessage());
 
     }
 
@@ -105,10 +105,10 @@ public class AnswerQuestionTest {
         sq.execute(telegramId, questionsCount);
 
         AnswerQuestion aq = new AnswerQuestion(quizRepo);
-        IllegalArgumentException thrown = Assertions.assertThrows(IllegalArgumentException.class, () ->
+        NullPointerException thrown = Assertions.assertThrows(NullPointerException.class, () ->
                 aq.execute(telegramId, questionId, null));
 
-        Assertions.assertEquals("selectedAnswers must not be Empty", thrown.getMessage());
+        Assertions.assertEquals("Selected answers can not be null", thrown.getMessage());
 
     }
 

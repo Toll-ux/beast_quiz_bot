@@ -32,9 +32,10 @@ public class QuestionEntity {
     protected QuestionEntity() {}
 
     /**
-     * Constructor for creating a new QuestionEntity with the specified text.
+     * Конструктор для создания нового объекта `QuestionEntity` с указанным текстом.
      *
-     * @param text The text of the question.
+     * @param text Текст вопроса
+     * @throws IllegalArgumentException если текст вопроса пустой или равен null
      */
     public QuestionEntity(String text) {
         if (text == null || text.isBlank())
@@ -42,18 +43,41 @@ public class QuestionEntity {
         this.text = text;
     }
 
+    /**
+     * Добавляет новый ответ в список answers
+     * @param position - позиция ответа в answers
+     * @param text - текст ответа
+     * @param isCorrect - задает правильность ответа
+     * @return созданный объект ответа
+     * @throws IllegalArgumentException если position равна null или некорректна;
+     *                                  если text равен null или пустой
+     * @throws NullPointerException если question равен null
+     */
     public QuestionAnswersEntity addAnswer(Integer position, String text, boolean isCorrect) {
         QuestionAnswersEntity answer = new QuestionAnswersEntity(this, position, text, isCorrect);
         answers.add(answer);
         return answer;
     }
 
+    /**
+     * Добавляет новый неверный ответ в список answers (через другой конструктор)
+     * @param position - позиция ответа в answers
+     * @param text - текст ответа
+     * @return созданный объект ответа
+     */
     public QuestionAnswersEntity addFalseAnswer(Integer position, String text) {
         QuestionAnswersEntity answer = new QuestionAnswersEntity(this, position, text);
         answers.add(answer);
         return answer;
     }
 
+    /** Удаляет ответ из списка answers по его позиции,
+     * а затем перенумеровывает все ответы, которые находились после удалённого.
+     *
+     * @param position - позиция в списке ответа, который нужно удалить
+     * @throws IllegalArgumentException если не удалось удалить (найти) нужный ответ;
+     *                                  при выходе новой нумерации за пределы массива
+     */
     public void removeAnswerAt(int position) {
         boolean removed = answers.removeIf(a -> a.getPosition().equals(position));
         if (!removed) throw new IllegalArgumentException("No answer at position " + position);
@@ -65,7 +89,11 @@ public class QuestionEntity {
         }
     }
 
-
+    /** Устанавливает текст вопроса
+     *
+     * @param text - текст вопроса на установку
+     * @throws IllegalArgumentException текст вопроса пустой или равен null
+     */
     public void setText(String text) {
         if (text == null || text.isBlank())
             throw new IllegalArgumentException("Question text must not be blank");

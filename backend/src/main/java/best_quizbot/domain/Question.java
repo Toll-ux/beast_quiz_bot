@@ -8,7 +8,7 @@ import java.util.Set;
  * @param id идентификатор вопроса
  * @param text текст вопроса
  * @param answers список ответов
- * @param correctAnswerIndexes номер правильного ответа в списке
+ * @param correctAnswerIndexes номера правильных ответов в списке
  */
 public record Question(int id, String text, List<String> answers, Set<Integer> correctAnswerIndexes) {
 
@@ -17,12 +17,24 @@ public record Question(int id, String text, List<String> answers, Set<Integer> c
      *
      * @throws IllegalArgumentException если данные вопроса некорректны
      */
-    public Question(int id, String text, List<String> answers, Set<Integer> correctAnswerIndexes) {
+    public Question(int id, String text, List<String> answers,
+                    Set<Integer> correctAnswerIndexes) {
 
-        if (id <= 0) throw new IllegalArgumentException("Question id is must be positive");
-        if (text == null || text.isBlank()) throw new IllegalArgumentException("Question text must not be blank");
-        if (answers == null || answers.isEmpty()) throw new IllegalArgumentException("List of answers must not be empty");
-        if (correctAnswerIndexes == null || correctAnswerIndexes.isEmpty()) throw new IllegalArgumentException("Set of correctAnswerIndexes must not be empty");
+        if (id <= 0) throw new IllegalArgumentException(
+                "Question id is must be positive"
+        );
+        if (text == null || text.isBlank())
+            throw new IllegalArgumentException(
+                    "Question text must not be blank"
+            );
+        if (answers == null || answers.isEmpty())
+            throw new IllegalArgumentException(
+                    "List of answers must not be empty"
+            );
+        if (correctAnswerIndexes == null || correctAnswerIndexes.isEmpty())
+            throw new IllegalArgumentException(
+                    "Set of correctAnswerIndexes must not be empty"
+            );
         for (int index : correctAnswerIndexes) {
             if (index < 0 || index >= answers.size()) {
                 throw new IllegalArgumentException(
@@ -52,12 +64,23 @@ public record Question(int id, String text, List<String> answers, Set<Integer> c
 
     /**Проверяет, является ли данный индекс правильным ответом
      *
-     * @param ansIndexes индекс выбранного ответа
+     * @param ansIndexes индексы выбранных вариантов ответа
      * @return true, если ответ правильный, иначе false
-     * @throws IllegalArgumentException если индекс выходит за пределы списка answers
+     * @throws NullPointerException если ansIndexes равен null
+     * @throws IllegalArgumentException если ansIndexes содержит индекс за пределами списка ответов;
+     *                                  если ansIndexes пуст
      */
     public boolean isCorrectAnswer(Set<Integer> ansIndexes) {
-        if (ansIndexes == null || ansIndexes.isEmpty()) throw new IllegalArgumentException("Set of ansIndexes must not be empty");
+        if (ansIndexes == null )
+            throw new NullPointerException(
+                    "ansIndexes can not be null"
+            );
+
+        if (ansIndexes.isEmpty())
+            throw new IllegalArgumentException(
+                    "Set of ansIndexes must not be empty"
+            );
+
         for (int index : ansIndexes) {
             if (index < 0 || index >= answers.size()) {
                 throw new IllegalArgumentException(
