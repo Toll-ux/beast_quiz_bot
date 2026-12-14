@@ -1,4 +1,3 @@
-
 package client.dialog;
 
 import client.api.AdminBackendClient;
@@ -250,7 +249,7 @@ public class AdminDialogHandler {
     }
 
     private AdminDialogResponse updateUser(String[] parts) {
-        requireArguments(parts, 8);
+        requireArguments(parts, 7);
 
         adminBackendClient.updateUser(
                 Long.parseLong(parts[1]),
@@ -352,6 +351,16 @@ public class AdminDialogHandler {
 
         Set<Integer> correctIndexes =
                 parseIndexes(parts[3]);
+
+        int size = answers.size();
+        boolean indexesSizeIsValid = correctIndexes.stream()
+                .allMatch(i -> i >= 0 && i < size);
+
+        if (!indexesSizeIsValid)
+            return new AdminDialogResponse(
+                    "Question indexes are out of range: between 0 and " + (size - 1),
+                    false
+            );
 
         adminBackendClient.createQuestion(
                 text,
