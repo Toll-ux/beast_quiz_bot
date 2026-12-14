@@ -50,7 +50,8 @@ public class QuizRestController {
      *
      * @return response - ResponseEntity<StartQuizResponse>
      *     {"newQuizCreated": true}
-     *     @throws IllegalArgumentException при нарушении входных ограничений
+     *
+     * @throws IllegalArgumentException при нарушении входных ограничений
      *                                   или ошибках работы репозиториев
      * @throws NullPointerException при ошибках обработки данных зависимостей
      * @throws IllegalStateException при нарушении бизнес-ограничений
@@ -59,19 +60,10 @@ public class QuizRestController {
      */
     @PostMapping("/start")
     public ResponseEntity<StartQuizResponse> start(@RequestBody StartQuizRequest request){
-        boolean success;
+        boolean success = QAS.start(
+                request.telegramId(),
+                request.questionCount());;
 
-        /// try catch для возможных ошибок, важно, что кроме IllegalArgumentException и IllegalStateException он не должен обрабатывать
-        try {
-            /// обработка QAS.start
-            success = QAS.start(
-                    request.telegramId(),
-                    request.questionCount());
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            /// исключение - всегда 400 (badRequest)
-            return ResponseEntity.badRequest().build();
-        }
-        /// если catch не сработал, то 200 (ok) + json
         return ResponseEntity.ok(new StartQuizResponse(success));
     }
 
@@ -92,16 +84,8 @@ public class QuizRestController {
      */
     @PostMapping("/abort")
     public ResponseEntity<AbortQuizResponse> abort(@RequestBody AbortQuizRequest request){
-        FinishQuizResult abortResult;
+        FinishQuizResult abortResult = QAS.abort(request.telegramId());
 
-        /// try catch для возможных ошибок, важно, что кроме IllegalArgumentException и IllegalStateException он не должен обрабатывать
-        try {
-            /// обработка QAS.abort
-            abortResult = QAS.abort(request.telegramId());
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            /// исключение - всегда 400 (badRequest)
-            return ResponseEntity.badRequest().build();
-        }
         /// переупаковываем данные
         AbortQuizResponse response = new AbortQuizResponse(
                 abortResult.sessionId(),
@@ -128,14 +112,8 @@ public class QuizRestController {
      */
     @PostMapping("/finish")
     public ResponseEntity<FinishQuizResponse> finish(@RequestBody FinishQuizRequest request){
-        FinishQuizResult finishResult;
-        /// try catch для возможных ошибок, важно, что кроме IllegalArgumentException и IllegalStateException он не должен обрабатывать
-        try {
-            finishResult = QAS.finish(request.telegramId());
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            /// исключение - всегда 400 (badRequest)
-            return ResponseEntity.badRequest().build();
-        }
+        FinishQuizResult finishResult = QAS.finish(request.telegramId());;
+
         /// переупаковываем данные
         FinishQuizResponse response = new FinishQuizResponse(
                 finishResult.sessionId(),
@@ -160,17 +138,11 @@ public class QuizRestController {
      */
     @PostMapping("/answer")
     public ResponseEntity<AnswerQuestionResponse> answer(@RequestBody AnswerQuestionRequest request){
-        AnswerQuestionResult ansResult;
-        /// try catch для возможных ошибок, важно, что кроме IllegalArgumentException и IllegalStateException он не должен обрабатывать
-        try {
-            ansResult = QAS.answer(
-                    request.telegramId(),
-                    request.questionId(),
-                    request.chosen());
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            /// исключение - всегда 400 (badRequest)
-            return ResponseEntity.badRequest().build();
-        }
+        AnswerQuestionResult ansResult = QAS.answer(
+                request.telegramId(),
+                request.questionId(),
+                request.chosen());;
+
         /// переупаковываем данные
         AnswerQuestionResponse response = new AnswerQuestionResponse(
                 ansResult.correct(),
@@ -196,14 +168,8 @@ public class QuizRestController {
      */
     @GetMapping("/current_question")
     public ResponseEntity<GetCurrentQuestionViewResponse> presentQuestion(@RequestParam("telegramId") long telegramId){
-        QuestionView currentQuestion;
-        /// try catch для возможных ошибок, важно, что кроме IllegalArgumentException и IllegalStateException он не должен обрабатывать
-        try {
-            currentQuestion = QAS.presentQuestion(telegramId);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            /// исключение - всегда 400 (badRequest)
-            return ResponseEntity.badRequest().build();
-        }
+        QuestionView currentQuestion = QAS.presentQuestion(telegramId);
+
         /// переупаковываем данные
         GetCurrentQuestionViewResponse response = new GetCurrentQuestionViewResponse(
                 currentQuestion.questionId(),
@@ -227,14 +193,8 @@ public class QuizRestController {
      */
     @GetMapping("/leaderboard")
     public ResponseEntity<GetLeaderboardResponse> leaderboard(@RequestParam("telegramId") long telegramId){
-        List<LeaderboardEntry> leaderboard;
-        /// try catch для возможных ошибок, важно, что кроме IllegalArgumentException и IllegalStateException он не должен обрабатывать
-        try {
-            leaderboard = QAS.getLeaderBoard(telegramId);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            /// исключение - всегда 400 (badRequest)
-            return ResponseEntity.badRequest().build();
-        }
+        List<LeaderboardEntry> leaderboard = QAS.getLeaderBoard(telegramId);
+
         /// переупаковываем данные
         GetLeaderboardResponse response = new GetLeaderboardResponse(leaderboard.stream()
                 .map(player -> new LeaderboardResponseEntry(
