@@ -109,4 +109,13 @@ class HardcodedQuestionRepositoryTest {
                 uniqueQuestionsCount
         );
     }
+
+    @DisplayName("Получено правильное количество вопросов из метода getCountOfAvailableQuestions")
+    @Test
+    void getCountOfAvailableQuestionsReturnsRequestedNumberOfQuestions() {
+        HardcodedQuestionRepository repository =
+                new HardcodedQuestionRepository();
+
+        assertEquals(repository.findRandomQuestions(4).size(), repository.getCountOfAvailableQuestions());
+    }
 }

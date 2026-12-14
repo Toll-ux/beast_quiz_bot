@@ -36,6 +36,15 @@ public class FakeQuestionRepo implements QuestionRepository {
         return new ArrayList<>(questions.subList(0, questionsCount));
     }
 
+    /**
+     * Флаги isOutputNull / isOutputEmpty имитируют некорректное поведение
+     * findRandomQuestions, а не пустое хранилище, поэтому на счётчик не влияют.
+     */
+    @Override
+    public int getCountOfAvailableQuestions() {
+        return questions.size();
+    }
+
     public QuestionView getQuestion (int index){
            return QuestionView.from(questions.get(index));
     }

@@ -79,6 +79,17 @@ public class StartQuizTest {
         assertEquals(1, userRepo.getUsersCount());
     }
 
+    @DisplayName("execute: передали больше вопросов чем в хранилище")
+    @Test
+    void executeMoreQuestionCount(){
+        int availableQuestionCount = questionRepo.getCountOfAvailableQuestions();
+        StartQuiz sq = new StartQuiz(userRepo, questionRepo, quizRepo, clock);
+
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> sq.execute(telegramId,availableQuestionCount + 1));
+
+        assertEquals("questionCount must not exceed " + availableQuestionCount + " available questions", thrown.getMessage());
+    }
+
     @DisplayName("execute: передали отрицательное количество вопросов")
     @Test
     void executeNegativeQuestionCount(){

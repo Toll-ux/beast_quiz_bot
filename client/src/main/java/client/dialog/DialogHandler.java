@@ -20,6 +20,9 @@ public class DialogHandler {
     private long currentQuestionId;
     private int currentQuestionAnswersCount;
 
+    /// Запрашивается один раз при переходе в WAITING_FOR_QUESTION_COUNT и задаёт верхнюю границу длины квиза
+    private int availableQuestionCount;
+
     public DialogHandler(
             QuizBackendClient quizBackendClient,
             long telegramId
@@ -67,8 +70,10 @@ public class DialogHandler {
      * Обрабатывает сообщение пользователя в состоянии MAIN_MENU,
      * когда пользователь не находится в процессе прохождения или запуска квиза.
      * В зависимости от введённой команды выполняет соответствующее действие:
-     *     {p} — переводит диалог в состояние {@code WAITING_FOR_QUESTION_COUNT}
-     *     и запрашивает желаемое количество вопросов;
+     *     {p} — запрашивает у backend количество доступных вопросов, переводит диалог
+     *     в состояние {@code WAITING_FOR_QUESTION_COUNT} и запрашивает желаемое
+     *     количество вопросов с указанием допустимого диапазона. Если backend недоступен
+     *     или вопросов нет, диалог остаётся в состоянии {@code MAIN_MENU};
      *     {l} — вызывает {@link #showLeaderboard()} для отображения таблицы лидеров;
      *     {h} — вызывает {@link #showHelp()} для отображения справочной информации;
      *     {q} — возвращает прощальное сообщение и устанавливает признак
@@ -82,9 +87,25 @@ public class DialogHandler {
     private DialogResponse handleMainMenu(String input) {
         return switch (input.toLowerCase()) {
             case "p" -> {
+                /// Количество доступных вопросов запрашивается один раз, чтобы сразу показать границы и проверять ввод локально
+                try {
+                    availableQuestionCount =
+                            quizBackendClient.getQuestionCount().availableQuestionCount();
+                } catch (BackendApiException | BackendUnavailableException e) {
+                    yield handleBackendError(e, "loading the quiz length limit");
+                }
+
+                if (availableQuestionCount <= 0) {
+                    yield new DialogResponse(
+                            "There are no questions available yet. Please try again later.",
+                            false
+                    );
+                }
+
                 state = DialogState.WAITING_FOR_QUESTION_COUNT;
                 yield new DialogResponse(
-                        "Please enter the desired quiz length:",
+                        "Please enter the desired quiz length (1 to "
+                                + availableQuestionCount + "):",
                         false
                 );
             }
@@ -112,7 +133,11 @@ public class DialogHandler {
      * Проверяет, можно ли преобразовать введённое сообщение в целое число.
      * Если преобразование невозможно, возвращает просьбу ввести целое число.
      *
-     * При успешном преобразовании отправляет запрос на запуск квиза в backend.
+     * Затем проверяет, что число попадает в диапазон от 1 до количества доступных
+     * вопросов, полученного при переходе в это состояние. Проверка выполняется
+     * локально, без обращения к backend.
+     *
+     * При успешной проверке отправляет запрос на запуск квиза в backend.
      * Если backend возвращает ошибку или недоступен, формирует соответствующее
      * сообщение с помощью handleBackendError(RuntimeException, String).
      *
@@ -131,7 +156,16 @@ public class DialogHandler {
             questionCount = Integer.parseInt(input);
         } catch (NumberFormatException e) {
             return new DialogResponse(
-                    "Please enter a valid whole number.",
+                    "Please enter a valid number from 1 to "
+                            + availableQuestionCount + ".",
+                    false
+            );
+        }
+
+        if (questionCount <= 0 || questionCount > availableQuestionCount) {
+            return new DialogResponse(
+                    "Please enter a number from 1 to "
+                            + availableQuestionCount + ".",
                     false
             );
         }

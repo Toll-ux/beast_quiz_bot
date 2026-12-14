@@ -91,6 +91,13 @@ public class StartQuiz
         {
             throw new IllegalArgumentException("questionCount must be positive");
         }
+        int availableQuestionCount = questionRepository.getCountOfAvailableQuestions();
+        if (questionsCount > availableQuestionCount)
+        {
+            throw new IllegalArgumentException(
+                    "questionCount must not exceed " + availableQuestionCount + " available questions"
+            );
+        }
         // ищем вопросы
         List<Question> questions =
                 questionRepository.findRandomQuestions(questionsCount);

@@ -13,6 +13,7 @@ import okhttp3.mockwebserver.RecordedRequest;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
@@ -268,5 +269,19 @@ public class BackendRestClientTest {
                 HttpClientErrorException.BadRequest.class,
                 () -> client.startQuiz(12345L, 10)
         );
+    }
+
+    @DisplayName("")
+    @Test
+    void getQuestionCountReturnPositiveValue() throws Exception{
+        server.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .addHeader("Content-Type", "application/json")
+                .setBody("""
+                {
+                    "availableQuestionCount": 5
+                }
+                """));
+        assertEquals(5, client.getQuestionCount().availableQuestionCount());
     }
 }

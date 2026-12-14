@@ -553,4 +553,10 @@ public class QuizApplicationServiceTest {
 
         assertEquals(finishResult.userTotalScore(), savedUser.getTotalScore());
     }
+
+    @DisplayName("возвращает количество доступных вопросов")
+    @Test
+    void executeMoreQuestionCount(){
+        assertEquals(questionRepo.questions.size(), questionRepo.getCountOfAvailableQuestions());
+    }
 }

@@ -85,4 +85,10 @@ class JpaQuestionRepositoryTest {
         }
         assertEquals(AVAILABLE_QUESTIONS, ids.size());
     }
+
+    @DisplayName("Получено правильное количество вопросов из метода getCountOfAvailableQuestions")
+    @Test
+    void getCountOfAvailableQuestionsReturnsRequestedNumberOfQuestions() {
+        assertEquals(repository.findRandomQuestions(AVAILABLE_QUESTIONS).size(), repository.getCountOfAvailableQuestions());
+    }
 }
