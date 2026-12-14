@@ -1,6 +1,5 @@
 package client.api;
 
-import client.api.dto.request.AnswerQuestionRequest;
 import client.api.dto.response.*;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -16,7 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
 import java.util.HashSet;
