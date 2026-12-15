@@ -11,13 +11,34 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * Обработчик админского диалога с пользователем Telegram.
+ *
+ * Отвечает за обработку команд, взаимодействие с backend,
+ * аутентификацию админа, управление пользователями и вопросами.
+ *
+ * Поддерживает несколько состояний диалога, в частности ожидание ввода
+ * пароля при авторизации или установке первоначального пароля.
+ *
+ * Все запросы к backend выполняются через {@link AdminBackendClient}.
+ */
 public class AdminDialogHandler {
 
     private final AdminBackendClient adminBackendClient;
     private final long telegramId;
 
+    /// Текущее состояние админского диалога
     private AdminDialogState state = AdminDialogState.MAIN_MENU;
 
+    /**
+     * Создаёт хэндлер.
+     *
+     * Сохраняет backend-клиент для выполнения операций
+     * и Telegram ID админа для идентификации.
+     *
+     * @param adminBackendClient клиент для взаимодействия с backend
+     * @param telegramId Telegram ID админа
+     */
     public AdminDialogHandler(
             AdminBackendClient adminBackendClient,
             long telegramId
@@ -26,6 +47,36 @@ public class AdminDialogHandler {
         this.telegramId = telegramId;
     }
 
+    /**
+     * Принимает сообщение админа и передаёт его соответствующему
+     * обработчику в зависимости от текущего состояния диалога.
+     *
+     * Если сообщение равно null или содержит только пробелы,
+     * возвращает просьбу ввести команду.
+     *
+     * Удаляет пробелы в начале и конце сообщения.
+     *
+     * Если диалог находится в одном из состояний ожидания пароля,
+     * передаёт введённый текст соответствующему методу:
+     *     {WAITING_FOR_LOGIN_PASSWORD} — авторизация администратора;
+     *     {WAITING_FOR_INITIAL_PASSWORD} — установка первоначального пароля.
+     *
+     * В остальных случаях разбирает команду и передаёт управление
+     * соответствующему обработчику:
+     *     команды аутентификации;
+     *     команды управления пользователями;
+     *     команды управления вопросами;
+     *     команды отображения справки и завершения диалога.
+     *
+     * Обрабатывает исключения, возникающие при взаимодействии с backend,
+     * и преобразует их в сообщения для пользователя.
+     *
+     * При истечении или недействительности сессии очищает данные аутентификации.
+     *
+     * @param message сообщение пользователя
+     * @return ответ административного диалога с результатом выполнения команды
+     *         или сообщением об ошибке
+     */
     public AdminDialogResponse handleMessage(String message) {
 
         if (message == null || message.isBlank()) {
@@ -148,6 +199,19 @@ public class AdminDialogHandler {
     // Authentication
     // =====================================================
 
+    /**
+     * Выполняет авторизацию администратора через backend.
+     *
+     * Передаёт Telegram ID админа и введённый пароль
+     * админской части backend.
+     *
+     * При успешной авторизации возвращает сообщение об успешном входе.
+     * Если backend отклоняет авторизацию или возникает ошибка состояния,
+     * возвращает соответствующее сообщение об ошибке.
+     *
+     * @param password пароль администратора
+     * @return ответ с результатом авторизации или сообщением об ошибке
+     */
     private AdminDialogResponse login(String password) {
         try {
             adminBackendClient.login(telegramId, password);
@@ -170,6 +234,19 @@ public class AdminDialogHandler {
         }
     }
 
+    /**
+     * Устанавливает первоначальный пароль админа.
+     *
+     * Передаёт Telegram ID админа и новый пароль в backend.
+     *
+     * При успешной установке возвращает сообщение о том, что пароль сохранён
+     * и теперь можно выполнить авторизацию.
+     *
+     * При ошибке backend возвращает соответствующее сообщение.
+     *
+     * @param password новый пароль администратора
+     * @return ответ с результатом установки пароля или сообщением об ошибке
+     */
     private AdminDialogResponse setInitialPassword(String password) {
         try {
             adminBackendClient.setPassword(telegramId, password);
@@ -187,6 +264,13 @@ public class AdminDialogHandler {
         }
     }
 
+    /**
+     * Завершает текущую сессию админа.
+     *
+     * Вызывает метод logout() backend-клиента для очистки данных аутентификации.
+     *
+     * @return ответ с подтверждением успешного выхода
+     */
     private AdminDialogResponse logout() {
         adminBackendClient.logout();
 
@@ -200,6 +284,17 @@ public class AdminDialogHandler {
     // Users
     // =====================================================
 
+    /**
+     * Получает список всех пользователей из backend
+     * и формирует сообщение для его отображения администратору.
+     *
+     * Если список пользователей пуст, возвращает соответствующее сообщение.
+     *
+     * В противном случае формирует список пользователей,
+     * используя formatUser(UserResponse) для форматирования каждого пользователя.
+     *
+     * @return ответ со списком пользователей или сообщением об их отсутствии
+     */
     private AdminDialogResponse showAllUsers() {
 
         List<UserResponse> users =
@@ -223,6 +318,17 @@ public class AdminDialogHandler {
         return new AdminDialogResponse(result.toString(), false);
     }
 
+    /**
+     * Получает информацию о пользователе по его ид.
+     *
+     * Проверяет количество переданных аргументов, преобразует ид
+     * в long и запрашивает соответствующего килента через backend.
+     *
+     * @param parts массив частей команды, содержащий команду и идентификатор пользователя
+     * @return ответ с информацией о найденном пользователе
+     * @throws IllegalArgumentException если передано неправильное количество аргументов
+     *                                   или идентификатор не удалось преобразовать в число
+     */
     private AdminDialogResponse readUser(String[] parts) {
         requireArguments(parts, 2);
 
@@ -233,6 +339,20 @@ public class AdminDialogHandler {
         return new AdminDialogResponse(formatUser(user), false);
     }
 
+    /**
+     * Создаёт фейк-клиента через backend.
+     *
+     * Извлекает из команды имя пользователя, ник и количество баллов.
+     * Проверяет количество аргументов и преобразует значение баллов в int.
+     *
+     * После успешного создания возвращает подтверждающее сообщение.
+     *
+     * @param parts массив частей команды:
+     *              команда, username, nickname, score
+     * @return ответ с подтверждением создания пользователя
+     * @throws IllegalArgumentException если количество аргументов некорректно
+     *                                   или значение баллов не является числом
+     */
     private AdminDialogResponse createUser(String[] parts) {
         requireArguments(parts, 4);
 
@@ -248,6 +368,18 @@ public class AdminDialogHandler {
         );
     }
 
+    /**
+     * Обновляет информацию о существующем юзере через backend.
+     *
+     * Извлекает из команды ид пользователя, имя, никнейм,
+     * количество баллов, признак админа и признак реального юзера.
+     *
+     * @param parts массив частей команды:
+     *              команда, userId, username, nickname, score, isAdmin, isReal
+     * @return ответ с подтверждением обновления пользователя
+     * @throws IllegalArgumentException если количество аргументов некорректно
+     *                                   или числовое значение не удалось преобразовать
+     */
     private AdminDialogResponse updateUser(String[] parts) {
         requireArguments(parts, 7);
 
@@ -266,6 +398,17 @@ public class AdminDialogHandler {
         );
     }
 
+    /**
+     * Удаляет юзероа по его ид через backend.
+     *
+     * Проверяет количество аргументов, преобразует идентификатор
+     * в long и передаёт его backend.
+     *
+     * @param parts массив частей команды, содержащий команду и идентификатор пользователя
+     * @return ответ с подтверждением удаления пользователя
+     * @throws IllegalArgumentException если количество аргументов некорректно
+     *                                   или идентификатор не является числом
+     */
     private AdminDialogResponse deleteUser(String[] parts) {
         requireArguments(parts, 2);
 
@@ -279,6 +422,16 @@ public class AdminDialogHandler {
         );
     }
 
+    /**
+     * Формирует текстовое представление пользователя.
+     *
+     * Включает ид, имя пользователя, ник,
+     * количество набранных баллов, признак админа
+     * и признак реального клиента.
+     *
+     * @param user объект с информацией о пользователе
+     * @return отформатированная строка с информацией о пользователе
+     */
     private String formatUser(UserResponse user) {
         return """
                 User ID: %d
@@ -302,6 +455,17 @@ public class AdminDialogHandler {
     // Questions
     // =====================================================
 
+    /**
+     * Получает список всех доступных админу вопросов из бэкенда
+     * и формирует сообщение для их отображения.
+     *
+     * Если список вопросов пуст, возвращает соответствующее сообщение.
+     *
+     * Или формирует список вопросов,
+     * используя formatQuestion(QuestionResponse) для форматирования каждого вопроса.
+     *
+     * @return ответ со списком вопросов или сообщением об их отсутствии
+     */
     private AdminDialogResponse showAllQuestions() {
 
         List<QuestionResponse> questions =
@@ -326,6 +490,17 @@ public class AdminDialogHandler {
         return new AdminDialogResponse(result.toString(), false);
     }
 
+    /**
+     * Получает вопрос по его ид через бэкенд.
+     *
+     * Проверяет количество переданных аргументов, преобразует ид
+     * в long и запрашивает соответствующий вопрос.
+     *
+     * @param parts массив частей команды, содержащий команду и идентификатор вопроса
+     * @return ответ с информацией о найденном вопросе
+     * @throws IllegalArgumentException если передано неправильное количество аргументов
+     *                                   или идентификатор не удалось преобразовать в число
+     */
     private AdminDialogResponse readQuestion(String[] parts) {
         requireArguments(parts, 2);
 
@@ -340,6 +515,29 @@ public class AdminDialogHandler {
         );
     }
 
+    /**
+     * Создаёт новый вопрос через бэкенд.
+     *
+     * Извлекает из команды текст вопроса, варианаты ответов
+     * и индексы правильных ответов.
+     *
+     * Варианты ответов разделяются символом ';'.
+     * Индексы правильных ответов идут в строку без пробелов
+     *
+     * Проверяет, что все индексы правильных ответов находятся
+     * в допустимом диапазоне от 0 до количества вариантов ответа - 1.
+     *
+     * Если хотя бы один индекс выходит за допустимые границы,
+     * возвращает сообщение об ошибке без обращения к бэкенду.
+     *
+     * При успешной проверке передаёт данные на бэкенд для создания вопроса.
+     *
+     * @param parts массив частей команды:
+     *              команда, текст вопроса, варианты ответов, индексы правильных ответов
+     * @return ответ с подтверждением создания вопроса или сообщением о некорректных индексах
+     * @throws IllegalArgumentException если количество аргументов некорректно
+     *                                   или индекс не удалось преобразовать в число
+     */
     private AdminDialogResponse createQuestion(String[] parts) {
         requireArguments(parts, 4);
 
@@ -374,6 +572,24 @@ public class AdminDialogHandler {
         );
     }
 
+    /**
+     * Обновляет существующий вопрос через бэкенд.
+     *
+     * Получает идентификатор вопроса, новый текст, варианты ответов
+     * и индексы правильных ответов.
+     *
+     * Варианты ответов разделяются символом ';'.
+     * Индексы правильных ответов передаются в строку без пробелов
+     *
+     * Передаёт полученные данные backend для обновления вопроса.
+     *
+     * @param parts массив частей команды:
+     *              команда, идентификатор, текст вопроса,
+     *              варианты ответов, индексы правильных ответов
+     * @return ответ с подтверждением обновления вопроса
+     * @throws IllegalArgumentException если количество аргументов некорректно
+     *                                   или числовое значение не удалось преобразовать
+     */
     private AdminDialogResponse updateQuestion(String[] parts) {
         requireArguments(parts, 5);
 
@@ -400,6 +616,20 @@ public class AdminDialogHandler {
         );
     }
 
+    /**
+     * Удаляет вопрос через бэкенд.
+     *
+     * Проверяет количество аргументов и преобразует ид вопроса
+     * в long.
+     *
+     * Передаёт ид бэкенду для удаления вопроса.
+     * Фактический способ удаления - ответственность бэкенда.
+     *
+     * @param parts массив частей команды, содержащий команду и ид вопроса
+     * @return ответ с подтверждением удаления вопроса
+     * @throws IllegalArgumentException если количество аргументов некорректно
+     *                                   или ид не является числом
+     */
     private AdminDialogResponse deleteQuestion(String[] parts) {
         requireArguments(parts, 2);
 
@@ -413,6 +643,18 @@ public class AdminDialogHandler {
         );
     }
 
+    /**
+     * Формирует текстовое представление вопроса.
+     *
+     * Включает идентификатор, текст вопроса, пронумерованные варианты ответов
+     * и индексы правильных ответов.
+     *
+     * Нумерация вариантов ответов начинается с 0,
+     * поскольку индексы используются при проверке правильности ответа.
+     *
+     * @param question объект с информацией о вопросе
+     * @return отформатированная строка с текстом вопроса и его ответами
+     */
     private String formatQuestion(QuestionResponse question) {
         StringBuilder result = new StringBuilder();
 
@@ -438,6 +680,21 @@ public class AdminDialogHandler {
 
     // Helpers
 
+    /**
+     * Преобразует строку с индексами правильных ответов
+     * в множество целых чисел.
+     *
+     * Разделяет входную строку по символу ';',
+     * удаляет пробелы в начале и конце каждого элемента
+     * и преобразует каждый элемент в Int
+     *
+     * Для хранения используется Set, поэтому повторяющиеся индексы
+     * не дублируются.
+     *
+     * @param input строка с индексами правильных ответов, разделёнными ';'
+     * @return множество индексов правильных ответов
+     * @throws NumberFormatException если один из элементов не является целым числом
+     */
     private Set<Integer> parseIndexes(String input) {
         return Arrays.stream(input.split(";"))
                 .map(String::trim)
@@ -445,6 +702,21 @@ public class AdminDialogHandler {
                 .collect(Collectors.toSet());
     }
 
+    /**
+     * Проверяет количество аргументов переданной команды.
+     *
+     * Сравнивает фактическое количество частей команды
+     * с ожидаемым количеством.
+     *
+     * Если количество не совпадает, выбрасывает исключение
+     * с указанием ожидаемого и фактического количества аргументов.
+     *
+     * @param parts массив частей команды, включая название команды
+     * @param expected ожидаемое общее количество частей команды,
+     *                 включая название команды
+     * @throws IllegalArgumentException если количество частей команды
+     *                                   не соответствует ожидаемому
+     */
     private void requireArguments(String[] parts, int expected) {
         if (parts.length != expected) {
             throw new IllegalArgumentException(
@@ -455,6 +727,16 @@ public class AdminDialogHandler {
         }
     }
 
+    /**
+     * Извлекает понятное сообщение об ошибке из HTTP-ответа бьэкенда.
+     *
+     * Пытается разобрать тело HTTP-ответа
+     *
+     * Если поле message отсутствует, формирует стандартное сообщение с HTTP-кодом и описанием статуса.
+     *
+     * @param e исключение, содержащее HTTP-ответ с ошибкой
+     * @return сообщение об ошибке из backend или стандартное HTTP-сообщение
+     */
     private String extractErrorMessage(
             HttpClientErrorException e
     ) {
@@ -474,6 +756,20 @@ public class AdminDialogHandler {
                 + ": " + e.getStatusText();
     }
 
+    /**
+     * Формирует справочное сообщение с перечнем доступных административных команд.
+     *
+     * Справка содержит команды для:
+     *     авторизации и завершения сессии;
+     *     управления пользователями;
+     *     управления вопросами;
+     *     отображения справки и завершения диалога.
+     *
+     * Еще содержит описание формата аргументов команд
+     * и правила указания индексов правильных ответов.
+     *
+     * @return ответ с перечнем административных команд и их аргументов
+     */
     private AdminDialogResponse showHelp() {
         return new AdminDialogResponse("""
                 ===== ADMIN CONSOLE =====
@@ -493,8 +789,8 @@ public class AdminDialogHandler {
                 Questions:
                 questions
                 question|id
-                create-question|text|answer1;answer2;answer3|correctIndexes
-                update-question|id|text|answer1;answer2;answer3|correctIndexes
+                create-question|text|answer1;answer2;answer3;...|correctIndex1;correctIndex2;...
+                update-question|id|text|answer1;answer2;answer3;...|correctIndex1;correctIndex2;...
                 delete-question|id
 
                 Other:
