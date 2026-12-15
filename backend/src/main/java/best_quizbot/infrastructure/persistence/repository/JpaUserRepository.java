@@ -150,7 +150,7 @@ public class JpaUserRepository implements UserRepository {
         int userIndex = -1;
 
         for (int i = 0; i < sortedUsers.size(); i++) {
-            if (sortedUsers.get(i).telegramId == telegramId) {
+            if (Objects.equals(sortedUsers.get(i).telegramId, telegramId)) {
                 userIndex = i;
                 break;
             }
@@ -210,7 +210,10 @@ public class JpaUserRepository implements UserRepository {
                 .sorted(
                         comparingInt(User::getTotalScore)
                                 .reversed()
-                                .thenComparingLong(user -> user.telegramId)
+                                .thenComparing(
+                                        user -> user.telegramId,
+                                        Comparator.nullsLast(Comparator.<Long>naturalOrder())
+                                )
                 )
                 .toList();
     }

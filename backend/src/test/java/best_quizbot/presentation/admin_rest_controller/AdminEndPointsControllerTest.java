@@ -131,6 +131,21 @@ class AdminEndPointsControllerTest {
         verifyNoInteractions(adminService);
     }
 
+    @DisplayName("Должен вернуть 400 при NullPointerException")
+    @Test
+    void createFakeUserShouldReturn400WhenNullPointerException() throws Exception{
+        CreateFakeUserRequest request =
+                new CreateFakeUserRequest(null, null, SCORE);
+
+        mockMvc.perform(post("/admin/users")
+                        .header("Authorization", AUTH_HEADER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(adminService);
+    }
+
     @DisplayName("Должен вернуть 401 при AdminAuthenticationException")
     @Test
     void createFakeUserShouldReturn401WhenAuthenticationException() throws Exception {

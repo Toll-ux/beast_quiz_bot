@@ -96,12 +96,15 @@ public class HardcodedUserRepository implements UserRepository {
         List<Map.Entry<Long, User>> sorted = users.entrySet().stream()
                 .sorted(Comparator.comparingInt((Map.Entry<Long, User> u) -> u.getValue().getTotalScore())
                         .reversed()
-                        .thenComparingLong(Map.Entry::getKey)).toList();
+                        .thenComparing(
+                                Map.Entry::getKey,
+                                Comparator.nullsLast(Comparator.<Long>naturalOrder())
+                        )).toList();
 
         // 2. Находит индекс пользователя
         int userIndex = -1;
         for (int i = 0; i < sorted.size(); i++) {
-            if (sorted.get(i).getKey() == telegramId) {
+            if (Objects.equals(sorted.get(i).getKey(), telegramId)) {
                 userIndex = i;
                 break;
             }
