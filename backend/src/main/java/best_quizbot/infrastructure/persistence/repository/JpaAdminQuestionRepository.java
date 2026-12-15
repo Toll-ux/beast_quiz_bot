@@ -81,17 +81,32 @@ public class JpaAdminQuestionRepository implements AdminQuestionRepository {
         springDataRepo.save(questionEntity);
     }
 
-
+    /**
+     * Возвращает вопрос по указанному идентификатору, если он существует и не находится в архиве.
+     *
+     * @param questionId идентификатор вопроса
+     * @return найденный вопрос или null, если вопрос архивирован
+     * @throws IllegalArgumentException если вопрос с указанным идентификатором не найден
+     */
     @Override
     public Question getQuestion(long questionId) throws IllegalArgumentException{
         QuestionEntity questionEntity = springDataRepo.findById(questionId)
                 .orElseThrow(() -> new IllegalArgumentException("Question not found with id: " + questionId));
+        if (questionEntity.isArchived()) {
+            return null;
+        }
         return questionMapper.toDomain(questionEntity);
     }
 
+    /**
+     * Возвращает список всех неархивированных вопросов.
+     *
+     * @return список доменных моделей вопросов, не находящихся в архиве
+     */
     @Override
     public List<Question> getAllQuestions(){
         return springDataRepo.findAll().stream()
+                .filter(question -> !question.isArchived())
                 .map(questionMapper::toDomain)
                 .collect(Collectors.toList());
     }
