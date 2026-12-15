@@ -390,7 +390,7 @@ class JpaUserRepositoryTest {
         repository.saveUserInfo(new User(22L, "@b", "Bob", 300));
 
         List<LeaderboardEntry> result =
-                repository.findUserAndClosest(11);
+                repository.findUserAndClosest(11L);
 
         assertEquals(2, result.size());
         assertEquals("Robin", result.get(0).nickname());

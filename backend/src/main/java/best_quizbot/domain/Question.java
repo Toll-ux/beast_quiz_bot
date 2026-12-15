@@ -66,13 +66,13 @@ public record Question(int id, String text, List<String> answers, Set<Integer> c
      *
      * @param ansIndexes индексы выбранных вариантов ответа
      * @return true, если ответ правильный, иначе false
-     * @throws NullPointerException если ansIndexes равен null
-     * @throws IllegalArgumentException если ansIndexes содержит индекс за пределами списка ответов;
+     * @throws IllegalArgumentException если ansIndexes равен null;
+     *                                  если ansIndexes содержит индекс за пределами списка ответов;
      *                                  если ansIndexes пуст
      */
     public boolean isCorrectAnswer(Set<Integer> ansIndexes) {
         if (ansIndexes == null )
-            throw new NullPointerException(
+            throw new IllegalArgumentException(
                     "ansIndexes can not be null"
             );
 

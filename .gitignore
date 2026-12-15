@@ -26,16 +26,19 @@ replay_pid*
 .DS_Store
 #idea files
 /.idea
+*.iml
 
 # Maven junks
-/backend/target
-/client/target
-/backend-rest-client/target
+**/target/
 
 # java output
-/backend/out
-/client/out
+**/out/
 
 #db data
 backend/data/
 data/
+quiz.db*
+
+# local tooling
+.claude/
+.github/agents/

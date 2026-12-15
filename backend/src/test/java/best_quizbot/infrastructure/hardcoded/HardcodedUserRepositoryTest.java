@@ -542,7 +542,7 @@ class HardcodedUserRepositoryTest {
         repository.saveUserInfo(new User(22L, "", "Bob", 300));
 
         List<LeaderboardEntry> result =
-                repository.findUserAndClosest(22);
+                repository.findUserAndClosest(22L);
 
         assertEquals(
                 2,
@@ -570,9 +570,8 @@ class HardcodedUserRepositoryTest {
         repository.saveUserInfo(new User(11L, "", "Alice", 100));
         repository.saveUserInfo(new User(33L, "", "Robin", 200));
         repository.saveUserInfo(new User(22L, "", "Bob", 300));
-
         List<LeaderboardEntry> result =
-                repository.findUserAndClosest(11);
+                repository.findUserAndClosest(11L);
 
         assertEquals(
                 2,

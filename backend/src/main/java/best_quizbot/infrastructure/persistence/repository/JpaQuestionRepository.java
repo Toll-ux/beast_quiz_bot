@@ -45,6 +45,6 @@ public class JpaQuestionRepository implements QuestionRepository {
      */
     @Override
     public int getCountOfAvailableQuestions() {
-        return Math.toIntExact(springDataRepo.count());
+        return Math.toIntExact(springDataRepo.countByArchivedAtIsNull());
     }
 }

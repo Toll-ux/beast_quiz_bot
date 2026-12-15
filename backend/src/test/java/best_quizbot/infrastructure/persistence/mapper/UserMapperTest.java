@@ -1,5 +1,6 @@
 package best_quizbot.infrastructure.persistence.mapper;
 
+import best_quizbot.application.port.AdminView;
 import best_quizbot.domain.User;
 import best_quizbot.domain.UserPermissions;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
@@ -7,6 +8,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,11 +28,12 @@ class UserMapperTest {
     @AfterEach
     void afterTest() {
         if (user != null && userEntity != null) {
-            assertEquals(telegram_id, userEntity.getTelegram_id());
+            assertEquals(user.telegramId, userEntity.getTelegram_id());
             assertEquals(user.getUsername(), userEntity.getUsername());
             assertEquals(user.getNickname(), userEntity.getNickname());
             assertEquals(user.getTotalScore(), userEntity.getTotalScore());
             assertEquals(user.isUserAdmin(), userEntity.getPermissions() == UserPermissions.ADMIN);
+            assertEquals(user.isUserReal(), userEntity.isUserReal());
         }
     }
 
@@ -60,6 +64,13 @@ class UserMapperTest {
     @Test
     void toEntityBlankUsernameAndNicknameAndZeroScore() {
         user = new User(telegram_id, "", "", 0);
+        userEntity = userMapper.toEntity(user);
+    }
+
+    @DisplayName("toEntity фейковый пользователь (telegramId == null, isUserReal == false)")
+    @Test
+    void toEntityFakeUser() {
+        user = new User(null, "@fakeUser", "fakeNick", 0, false);
         userEntity = userMapper.toEntity(user);
     }
 
@@ -97,6 +108,16 @@ class UserMapperTest {
         user = userMapper.toDomain(userEntity);
     }
 
+    @DisplayName("toDomain фейковая сущность (telegramId == null, isUserReal == false)")
+    @Test
+    void toDomainFakeUser() {
+        userEntity = new UserEntity((Long) null);
+        userEntity.setUserReal(false);
+        userEntity.setUsername("@fakeUser");
+        userEntity.setNickname("fakeNick");
+        user = userMapper.toDomain(userEntity);
+    }
+
     @DisplayName("updateEntity выбрасывает исключение при null user и null entity")
     @Test
     void updateEntityNull(){
@@ -121,5 +142,59 @@ class UserMapperTest {
         user.becomeAdmin();
         userEntity = new UserEntity(telegram_id);
         userMapper.updateEntity(user, userEntity);
+    }
+
+    @DisplayName("updateEntity переносит в сущность данные фейкового пользователя")
+    @Test
+    void updateEntityFakeUser(){
+        user = new User(null, "@fakeUser", "fakeNick", 0, false);
+        userEntity = new UserEntity((Long) null);
+        userEntity.setUserReal(false);
+        userMapper.updateEntity(user, userEntity);
+    }
+
+    @DisplayName("toAdminView возвращает db-id сущности вместе со смаппленными данными пользователя")
+    @Test
+    void toAdminViewMapsEntityIdAndUser() throws Exception {
+        UserEntity entity = new UserEntity(telegram_id);
+        entity.setUsername("@username");
+        entity.setNickname("nickname");
+        entity.setTotalScore(10);
+        setId(entity, 42L);
+
+        AdminView view = userMapper.toAdminView(entity);
+
+        assertEquals(42L, view.id());
+        assertEquals(telegram_id, view.user().telegramId);
+        assertEquals("@username", view.user().getUsername());
+        assertEquals("nickname", view.user().getNickname());
+        assertEquals(10, view.user().getTotalScore());
+        assertTrue(view.user().isUserReal());
+    }
+
+    @DisplayName("toAdminView возвращает db-id и данные фейкового пользователя")
+    @Test
+    void toAdminViewMapsFakeUser() throws Exception {
+        UserEntity entity = new UserEntity((Long) null);
+        entity.setUserReal(false);
+        setId(entity, 7L);
+
+        AdminView view = userMapper.toAdminView(entity);
+
+        assertEquals(7L, view.id());
+        assertNull(view.user().telegramId);
+        assertFalse(view.user().isUserReal());
+    }
+
+    @DisplayName("toAdminView возвращает null, если entity == null")
+    @Test
+    void toAdminViewWithNullEntityReturnsNull() {
+        assertNull(userMapper.toAdminView(null));
+    }
+
+    private void setId(UserEntity entity, Long id) throws Exception {
+        Field field = UserEntity.class.getDeclaredField("id");
+        field.setAccessible(true);
+        field.set(entity, id);
     }
 }

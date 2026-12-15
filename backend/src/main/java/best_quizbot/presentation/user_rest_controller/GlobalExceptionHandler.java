@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.NoSuchElementException;
 
-@RestControllerAdvice
+@RestControllerAdvice(assignableTypes = QuizRestController.class)
 public class GlobalExceptionHandler {
 
     private static final Logger log =

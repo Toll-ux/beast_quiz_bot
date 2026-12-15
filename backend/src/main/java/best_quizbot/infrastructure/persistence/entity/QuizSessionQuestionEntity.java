@@ -39,7 +39,7 @@ public class QuizSessionQuestionEntity {
     private QuestionEntity question;
 
     @Column(name = "position", nullable = false)
-    private Integer position;
+    private int position;
 
     @OneToMany(
             mappedBy = "session_question",
@@ -63,7 +63,7 @@ public class QuizSessionQuestionEntity {
     public QuizSessionQuestionEntity(
             QuizSessionEntity session,
             QuestionEntity question,
-            Integer position
+            int position
     ) {
         if (session == null)
             throw new IllegalArgumentException("Quiz session must not be null");
@@ -71,7 +71,7 @@ public class QuizSessionQuestionEntity {
         if (question == null)
             throw new IllegalArgumentException("Question must not be null");
 
-        if (position == null || position < 0)
+        if (position < 0)
             throw new IllegalArgumentException("Position must be nonnegative");
 
         this.session = session;

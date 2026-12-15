@@ -4,6 +4,9 @@ import best_quizbot.domain.UserPermissions;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Check(name = "users_role_allowed",
         constraints = "role IN ('ADMIN', 'NORMAL_PLAYER')")
@@ -21,7 +24,7 @@ public class UserEntity {
     @Column(name = "id", nullable = false, columnDefinition = "integer")
     private Long id;
 
-    @Column(name = "telegram_id", nullable = false, unique = true, columnDefinition = "integer")
+    @Column(name = "telegram_id", unique = true, columnDefinition = "integer")
     private Long telegramId;
 
     @Column(name = "username")
@@ -39,6 +42,9 @@ public class UserEntity {
 
     @Column(name = "is_user_real", nullable = false, columnDefinition = "integer")
     private Boolean isUserReal = true;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<QuizSessionEntity> sessions = new ArrayList<>();
 
     protected UserEntity(){}
 

@@ -19,9 +19,13 @@ CREATE TABLE IF NOT EXISTS users (
       (((is_user_real = 1 AND telegram_id IS NOT NULL AND telegram_id > 0) OR (is_user_real = 0 AND telegram_id IS NULL)))
 )@@
 
+-- archived_at: вопрос не удаляется физически, а помечается архивным и перестаёт
+-- попадать в выдачу квиза. Так не рвутся ссылки из quiz_session_questions
+-- (идущие квизы продолжают работать) и сохраняется история завершённых.
 CREATE TABLE IF NOT EXISTS questions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    text text NOT NULL
+    text text NOT NULL,
+    archived_at TEXT DEFAULT NULL
 )@@
 
 -- Минимум вариантов ответа и наличие хотя бы одного правильного варианта уже проверяется в домене
@@ -96,3 +100,52 @@ CREATE TABLE IF NOT EXISTS answer_results (
     FOREIGN KEY (question_id, selected_option_id) REFERENCES question_answers (question_id, id) ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE
 )@@
 
+
+CREATE TABLE  IF NOT EXISTS admin_credentials (
+    user_id integer PRIMARY KEY,
+-- password_hash хранится в виде хеша
+-- триггер создает строку с NULL, если пароль ещё не задан (при повышении до ADMIN)
+-- NULL - промежуточное состояние, когда пароль ещё не задан.
+    password_hash text,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+)@@
+
+-- При повышении: создаём строку с password_hash = NULL (пароль ещё не задан)
+CREATE TRIGGER IF NOT EXISTS trg_create_admin_credentials_on_promote
+AFTER UPDATE OF role ON users
+    WHEN NEW.role = 'ADMIN' AND OLD.role != 'ADMIN'
+BEGIN
+INSERT INTO admin_credentials (user_id, password_hash)
+VALUES (NEW.id, NULL);
+END;@@
+
+-- При разжаловании: убираем credentials, чтобы не оставался старый хеш пароля
+CREATE TRIGGER IF NOT EXISTS trg_delete_admin_credentials_on_demote
+    AFTER UPDATE OF role ON users
+    WHEN NEW.role != 'ADMIN' AND OLD.role = 'ADMIN'
+BEGIN
+DELETE FROM admin_credentials WHERE user_id = OLD.id;
+END;@@
+
+-- Защита с другой стороны: нельзя вставить credentials юзеру, который не ADMIN
+CREATE TRIGGER IF NOT EXISTS trg_admin_credentials_requires_admin_role
+    BEFORE INSERT ON admin_credentials
+    WHEN (SELECT role FROM users WHERE id = NEW.user_id) != 'ADMIN'
+BEGIN
+SELECT RAISE(ABORT, 'admin_credentials requires users.role = ADMIN');
+END;@@
+
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    token text PRIMARY KEY,
+    user_id integer NOT NULL,
+    expires_at text NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+)@@
+
+CREATE TRIGGER IF NOT EXISTS trg_delete_admin_sessions_on_demote
+    AFTER UPDATE OF role ON users
+    WHEN NEW.role != 'ADMIN' AND OLD.role = 'ADMIN'
+BEGIN
+DELETE FROM admin_sessions WHERE user_id = OLD.id;
+END;@@

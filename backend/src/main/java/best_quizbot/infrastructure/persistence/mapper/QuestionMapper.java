@@ -23,6 +23,10 @@ public class QuestionMapper {
      * @throws NullPointerException если question равен null
      */
     public QuestionEntity toEntity(Question question) {
+        if (question == null) {
+            return null;
+        }
+
         QuestionEntity questionEntity = new QuestionEntity(question.text());
 
         for (int i = 0; i < question.answers().size(); i++) {
@@ -46,6 +50,10 @@ public class QuestionMapper {
      *                                  ограничениям доменной модели Question
      */
     public Question toDomain(QuestionEntity questionEntity) {
+        if (questionEntity == null) {
+            return null;
+        }
+
         // Получаем тексты ответов, сохраняя их порядок.
         List<String> answers = questionEntity.getAnswers()
                 .stream()
@@ -81,8 +89,54 @@ public class QuestionMapper {
      *                                  ограничениям доменной модели Question
      */
     public List<Question> toDomainList(List<QuestionEntity> questionEntities) {
+        if (questionEntities == null) {
+            return null;
+        }
+
         return questionEntities.stream()
                 .map(this::toDomain)
                 .toList();
+    }
+
+    /**
+     * Переносит изменения доменного вопроса в уже существующую сущность.
+     * Старые варианты ответа удаляются (orphanRemoval), новые добавляются через addAnswer,
+     * чтобы у них была верная обратная ссылка на эту же сущность вопроса.
+     *
+     * Внимание: если новые ответы переиспользуют те же position, что были у старых,
+     * вызывающий код обязан сохранить (flush) удаление старых ответов — через
+     * {@link #clearAnswers} — до того, как добавлять новые через {@link #applyAnswers}.
+     * Иначе Hibernate в одном флаше выполнит INSERT новых раньше DELETE старых и упадёт на
+     * UNIQUE(question_id, position). Этот метод вызывает оба шага подряд без флаша между
+     * ними и годится только тогда, когда позиции заведомо не пересекаются (например, сущность
+     * ещё не сохранена в БД).
+     *
+     * @param questionEntity существующая сущность вопроса, которую нужно обновить
+     * @param question доменная модель вопроса с новыми данными
+     */
+    public void updateQuestion(QuestionEntity questionEntity, Question question) {
+        if (questionEntity == null || question == null) {
+            return;
+        }
+
+        questionEntity.setText(question.text());
+        clearAnswers(questionEntity);
+        applyAnswers(questionEntity, question);
+    }
+
+    /** Удаляет все текущие варианты ответа у сущности (готовит её к {@link #applyAnswers}).*/
+    public void clearAnswers(QuestionEntity questionEntity) {
+        questionEntity.clearAnswers();
+    }
+
+    /** Добавляет варианты ответа из доменной модели вопроса в сущность.*/
+    public void applyAnswers(QuestionEntity questionEntity, Question question) {
+        for (int i = 0; i < question.answers().size(); i++) {
+            questionEntity.addAnswer(
+                    i,
+                    question.answers().get(i),
+                    question.correctAnswerIndexes().contains(i)
+            );
+        }
     }
 }

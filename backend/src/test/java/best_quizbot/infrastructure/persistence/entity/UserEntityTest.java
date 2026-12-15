@@ -185,4 +185,34 @@ class UserEntityTest {
         assertThrows(IllegalStateException.class,
                 () -> userEntity.becomeNormalUser());
     }
+
+    @DisplayName("setUserReal переключает флаг isUserReal")
+    @Test
+    void setUserReal() {
+        assertTrue(userEntity.isUserReal());
+        userEntity.setUserReal(false);
+        assertFalse(userEntity.isUserReal());
+        userEntity.setUserReal(true);
+        assertTrue(userEntity.isUserReal());
+    }
+    @DisplayName("Фейковый юзер (telegramId == null, isUserReal == false) сохраняется и загружается из БД")
+    @Test
+    void shouldSaveAndLoadFakeUser() {
+        UserEntity fakeUser = new UserEntity((Long) null);
+        fakeUser.setUserReal(false);
+        fakeUser.setUsername("@fake");
+        fakeUser.setNickname("Fake User");
+        entityManager.persist(fakeUser);
+        entityManager.flush();
+        entityManager.clear();
+        UserEntity foundFakeUser = entityManager.find(
+                UserEntity.class,
+                fakeUser.getId()
+        );
+        assertNotNull(foundFakeUser);
+        assertNull(foundFakeUser.getTelegram_id());
+        assertFalse(foundFakeUser.isUserReal());
+        assertEquals("@fake", foundFakeUser.getUsername());
+        assertEquals("Fake User", foundFakeUser.getNickname());
+    }
 }

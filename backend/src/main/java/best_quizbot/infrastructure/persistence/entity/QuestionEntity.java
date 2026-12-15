@@ -1,7 +1,9 @@
 package best_quizbot.infrastructure.persistence.entity;
 
+import best_quizbot.infrastructure.persistence.converter.LocalDateTimeStringConverter;
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,8 +30,41 @@ public class QuestionEntity {
     @OrderBy("position ASC")
     private List<QuestionAnswersEntity> answers = new ArrayList<>();
 
+    @OneToMany(
+            mappedBy = "question",
+            cascade = CascadeType.REMOVE,
+            orphanRemoval = true
+    )
+    private List<QuizSessionQuestionEntity> sessionLinks = new ArrayList<>();
+
+    /// archived_at text - null у активного вопроса, время архивации у архивного
+    @Column(name = "archived_at")
+    @Convert(converter = LocalDateTimeStringConverter.class)
+    private LocalDateTime archivedAt;
+
+
     /// Required by JPA
     protected QuestionEntity() {}
+
+    /**
+     * Помечает вопрос архивным: он перестаёт попадать в выдачу квиза,
+     * но строка остаётся в БД, поэтому ссылки из quiz_session_questions не рвутся.
+     * Повторный вызов ничего не меняет.
+     */
+    public void archive(LocalDateTime now) {
+        if (now == null)
+            throw new IllegalArgumentException("Archive time must not be null");
+        if (archivedAt == null)
+            this.archivedAt = now;
+    }
+
+    public boolean isArchived() {
+        return archivedAt != null;
+    }
+
+    public LocalDateTime getArchivedAt() {
+        return archivedAt;
+    }
 
     /**
      * Конструктор для создания нового объекта `QuestionEntity` с указанным текстом.
@@ -69,6 +104,10 @@ public class QuestionEntity {
         QuestionAnswersEntity answer = new QuestionAnswersEntity(this, position, text);
         answers.add(answer);
         return answer;
+    }
+
+    public void clearAnswers() {
+        answers.clear();
     }
 
     /** Удаляет ответ из списка answers по его позиции,

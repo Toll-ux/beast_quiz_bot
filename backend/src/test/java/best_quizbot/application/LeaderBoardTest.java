@@ -65,7 +65,7 @@ public class LeaderBoardTest {
 
         IllegalStateException thrown = assertThrows(
                 IllegalStateException.class,
-                () -> leaderBoard.getUsersPosition(20)
+                () -> leaderBoard.getUsersPosition(20L)
         );
 
         assertEquals(
@@ -88,7 +88,7 @@ public class LeaderBoardTest {
         );
 
         List<LeaderboardEntry> result =
-                leaderBoard.getUsersPosition(20);
+                leaderBoard.getUsersPosition(20L);
 
         // Топ-10 уже содержит всех трёх пользователей.
         // Повторные записи из списка ближайших позиций не должны дублироваться.
@@ -115,7 +115,7 @@ public class LeaderBoardTest {
         );
 
         List<LeaderboardEntry> result =
-                leaderBoard.getUsersPosition(10);
+                leaderBoard.getUsersPosition(10L);
 
         assertTrue(result.contains(
                 new LeaderboardEntry(1, 100, "Alice")
@@ -138,7 +138,7 @@ public class LeaderBoardTest {
         );
 
         List<LeaderboardEntry> result =
-                leaderBoard.getUsersPosition(20);
+                leaderBoard.getUsersPosition(20L);
 
         assertTrue(result.contains(
                 new LeaderboardEntry(1, 100, "Alice")
@@ -199,7 +199,7 @@ public class LeaderBoardTest {
         );
 
         List<LeaderboardEntry> result =
-                leaderBoard.getUsersPosition(20);
+                leaderBoard.getUsersPosition(20L);
 
         assertEquals(
                 result.size(),
@@ -221,7 +221,7 @@ public class LeaderBoardTest {
         );
 
         List<LeaderboardEntry> result =
-                leaderBoard.getUsersPosition(30);
+                leaderBoard.getUsersPosition(30L);
 
         assertEquals(
                 List.of(

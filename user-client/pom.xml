@@ -14,12 +14,12 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <artifactId>client</artifactId>
+    <artifactId>user-client</artifactId>
 
     <dependencies>
         <dependency>
             <groupId>com.quizbot</groupId>
-            <artifactId>backend-rest-client</artifactId>
+            <artifactId>user-backend-rest-client</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

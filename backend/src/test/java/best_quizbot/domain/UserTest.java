@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 
 class UserTest {
-    final long tgId =123333;
+    final long tgId =123333L;
     final String username = "@qwer";
     final String nickname = "alex123";
     final int totalScore = 123;
@@ -72,7 +72,7 @@ class UserTest {
     @DisplayName("Конструктор инициализация nickname null")
     @Test
     void ConstructorNullNickname(){
-        NullPointerException thrown = assertThrows(NullPointerException.class, () ->
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
                 new User(tgId, username, null, totalScore));
 
         assertEquals("Nickname must not be null", thrown.getMessage());
@@ -81,7 +81,7 @@ class UserTest {
     @DisplayName("Конструктор инициализация username null")
     @Test
     void ConstructorNullUsername(){
-        NullPointerException thrown = assertThrows(NullPointerException.class, () ->
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
                 new User(tgId, null, nickname, totalScore));
 
         assertEquals("Username must not be null", thrown.getMessage());
@@ -266,5 +266,50 @@ class UserTest {
         assertThrows(IllegalArgumentException.class, () -> {
                 new User((Long) null);
         });
+    }
+
+    @DisplayName("Выбрасывает IllegalArgumentException, если tgId not Null и isUserReal = false")
+    @Test
+    void fakeUserButTgIdNotNull(){
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> new User(tgId, username, nickname, totalScore, false));
+        assertEquals("Telegram id must be null for fake user", thrown.getMessage());
+    }
+
+    @DisplayName("Выбрасывает IllegalArgumentException, если tgId Null и isUserReal = true")
+    @Test
+    void TgIdNullButUserIsReal(){
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> new User(null, username, nickname, totalScore, true));
+        assertEquals("Telegram id must not be null for real user", thrown.getMessage());
+    }
+
+    @DisplayName("Не выбрасывает исключение и isUserReal() == true, если tgId not Null и isUserReal = true")
+    @Test
+    void realUserWithTgIdDoesNotThrow(){
+        User user = assertDoesNotThrow(() -> new User(tgId, username, nickname, totalScore, true));
+        assertTrue(user.isUserReal());
+        assertEquals(tgId, user.telegramId);
+    }
+
+    @DisplayName("Не выбрасывает исключение и isUserReal() == false, если tgId Null и isUserReal = false")
+    @Test
+    void fakeUserWithNullTgIdDoesNotThrow(){
+        User user = assertDoesNotThrow(() -> new User(null, username, nickname, totalScore, false));
+        assertFalse(user.isUserReal());
+        assertNull(user.telegramId);
+    }
+
+    @DisplayName("Конструктор копирования сохраняет isUserReal = false и telegramId == null для фейкового юзера")
+    @Test
+    void copyUserPreservesFakeFlag(){
+        User fake = new User(null, username, nickname, totalScore, false);
+        User copy = new User(fake);
+
+        assertFalse(copy.isUserReal());
+        assertNull(copy.telegramId);
+        assertEquals(username, copy.getUsername());
+        assertEquals(nickname, copy.getNickname());
+        assertEquals(totalScore, copy.getTotalScore());
     }
 }

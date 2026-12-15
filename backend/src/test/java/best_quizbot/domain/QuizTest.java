@@ -41,7 +41,7 @@ class QuizTest {
     @DisplayName("Ошибка при инициализации null")
     @Test
     void constructorNullSafety(){
-        NullPointerException thrown = Assertions.assertThrows(NullPointerException.class, () -> new Quiz(null));
+        IllegalArgumentException thrown = Assertions.assertThrows(IllegalArgumentException.class, () -> new Quiz(null));
         assertEquals("Question list can not be null", thrown.getMessage());
     }
 
@@ -273,7 +273,7 @@ class QuizTest {
     void submitAnswerNullSafety(){
         Quiz quiz = new Quiz(qtsReference);
         quiz.start();
-        NullPointerException thrown = Assertions.assertThrows(NullPointerException.class, () -> quiz.submitAnswer(null));
+        IllegalArgumentException thrown = Assertions.assertThrows(IllegalArgumentException.class, () -> quiz.submitAnswer(null));
         assertEquals("Selected Answers can not be null", thrown.getMessage());
     }
 

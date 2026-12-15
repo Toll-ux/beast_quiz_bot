@@ -18,12 +18,11 @@ public class Quiz {
      *
      * @param questions список подготовленных вопросов
      *
-     * @throws IllegalArgumentException если questions пустой
-     * @throws NullPointerException если questions = null
+     * @throws IllegalArgumentException если questions пустой или равен null
      */
     public Quiz(List<Question> questions) {
         if (questions == null)
-            throw new NullPointerException("Question list can not be null");
+            throw new IllegalArgumentException("Question list can not be null");
         if (questions.isEmpty())
             throw new IllegalArgumentException("Question list is empty");
 
@@ -84,8 +83,8 @@ public class Quiz {
      * При правильном ответе начисляет очки.
      *
      * @param selectedAnswers индексы выбранных вариантов ответа
-     * @throws NullPointerException если selectedAnswers равен null
-     * @throws IllegalArgumentException если selectedAnswers пуст;
+     * @throws IllegalArgumentException если selectedAnswers равен null;
+     *                                  если selectedAnswers пуст;
      *                                  если selectedAnswers содержит индекс за пределами списка ответов
      * @throws IllegalStateException если статус квиза не IN_PROGRESS
      * @throws IndexOutOfBoundsException если индекс рассматриваемого вопроса
@@ -94,7 +93,7 @@ public class Quiz {
      */
     public AnswerResult submitAnswer(Set<Integer> selectedAnswers) {
         if (selectedAnswers == null)
-            throw new NullPointerException(
+            throw new IllegalArgumentException(
                     "Selected Answers can not be null"
             );
 

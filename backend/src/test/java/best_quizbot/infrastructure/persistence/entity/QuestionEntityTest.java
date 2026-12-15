@@ -9,7 +9,10 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.LocalDateTime;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -172,5 +175,97 @@ class QuestionEntityTest {
         assertEquals(0, secondQuestion.getAnswers().size());
     }
 
+    @DisplayName("Очищает список ответов")
+    @Test
+    void clearAnswers(){
+        question.clearAnswers();
+        assertEquals(0, question.getAnswers().size());
+    }
 
+    @DisplayName("Сохраняет и загружает вопрос")
+    @Test
+    void shouldPersistAndLoadQuestionEntity(){
+        entityManager.persist(question);
+        entityManager.flush();
+        QuestionEntity qe = entityManager.find(QuestionEntity.class, question.getId());
+        assertNotNull(qe);
+        assertEquals(question.getId(), qe.getId());
+        assertEquals(question.getText(), qe.getText());
+        assertEquals(question.getAnswers().size(), qe.getAnswers().size());
+        for (QuestionAnswersEntity answer : question.getAnswers()){
+            assertTrue(qe.getAnswers().contains(answer));
+        }
+    }
+
+    //Archive
+
+    @DisplayName("Архивирует вопрос и сохраняет время архивации")
+    @Test
+    void archive() {
+        LocalDateTime archiveTime = LocalDateTime.of(2026, 12, 15, 12, 30);
+
+        assertFalse(question.isArchived());
+        assertNull(question.getArchivedAt());
+
+        question.archive(archiveTime);
+
+        assertTrue(question.isArchived());
+        assertEquals(archiveTime, question.getArchivedAt());
+    }
+
+    @DisplayName("Архивация отклоняет null вместо времени")
+    @Test
+    void archiveWithNullTime() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> question.archive(null)
+        );
+
+        assertFalse(question.isArchived());
+        assertNull(question.getArchivedAt());
+    }
+
+    @DisplayName("Повторная архивация не изменяет первоначальное время архивации")
+    @Test
+    void archiveTwice() {
+        LocalDateTime firstArchiveTime = LocalDateTime.of(2026, 12, 15, 12, 30);
+        LocalDateTime secondArchiveTime = LocalDateTime.of(2026, 12, 16, 15, 45);
+
+        question.archive(firstArchiveTime);
+
+        question.archive(secondArchiveTime);
+
+        assertTrue(question.isArchived());
+        assertEquals(firstArchiveTime, question.getArchivedAt());
+    }
+
+    @DisplayName("Активный вопрос не считается архивным")
+    @Test
+    void isArchivedReturnsFalseForActiveQuestion() {
+        assertFalse(question.isArchived());
+    }
+
+    @DisplayName("Архивный вопрос считается архивным")
+    @Test
+    void isArchivedReturnsTrueForArchivedQuestion() {
+        question.archive(LocalDateTime.of(2026, 12, 15, 12, 30));
+
+        assertTrue(question.isArchived());
+    }
+
+    @DisplayName("Геттер возвращает null для активного вопроса")
+    @Test
+    void getArchivedAtReturnsNullForActiveQuestion() {
+        assertNull(question.getArchivedAt());
+    }
+
+    @DisplayName("Геттер возвращает время архивации")
+    @Test
+    void getArchivedAtReturnsArchiveTime() {
+        LocalDateTime archiveTime = LocalDateTime.of(2026, 12, 15, 12, 30);
+
+        question.archive(archiveTime);
+
+        assertEquals(archiveTime, question.getArchivedAt());
+    }
 }

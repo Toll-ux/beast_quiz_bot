@@ -25,10 +25,15 @@ public interface SpringDataQuestionRepository extends JpaRepository<QuestionEnti
 
     @Query(value = """
         SELECT * FROM questions
+        WHERE archived_at IS NULL
         ORDER BY RANDOM()
         LIMIT :questionsCount
         """, nativeQuery = true)
     public List<QuestionEntity> findQuestionsUnique(
             @Param("questionsCount") int questionsCount
     );
+
+    /// Счёт только активных вопросов: архивные в квиз не выдаются,
+    /// поэтому клиенту нельзя предлагать их как доступную длину квиза
+    long countByArchivedAtIsNull();
 }

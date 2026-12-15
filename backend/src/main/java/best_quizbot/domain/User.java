@@ -21,9 +21,9 @@ public class User {
     /** Перегруженный конструктор создает объект и проверяет корректность telegramId и id.
      * Можно на этих полях или на всех
      *
-     * @throws IllegalArgumentException если telegramId = null и юзер реальный
-     * @throws IllegalArgumentException если telegramId, или счет неверные
-     * @throws NullPointerException если username или nickname null
+     * @throws IllegalArgumentException если telegramId = null и юзер реальный;
+     *                                  если telegramId, или счет неверные;
+     *                                  если username или nickname null
      */
     public User(Long telegramId) {
         this(telegramId, "", "", 0);
@@ -40,8 +40,8 @@ public class User {
         if (isUserReal && telegramId <= 0) throw new IllegalArgumentException("Telegram id must be positive for real user");
         if (totalScore < 0)
             throw new IllegalArgumentException("Score cannot be negative");
-        if (username == null) throw new NullPointerException("Username must not be null");
-        if (nickname == null) throw new NullPointerException("Nickname must not be null");
+        if (username == null) throw new IllegalArgumentException("Username must not be null");
+        if (nickname == null) throw new IllegalArgumentException("Nickname must not be null");
 
         this.telegramId = telegramId;
         this.username = username;
