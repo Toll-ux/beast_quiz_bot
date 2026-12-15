@@ -72,7 +72,7 @@ class UserTest {
     @DisplayName("Конструктор инициализация nickname null")
     @Test
     void ConstructorNullNickname(){
-        NullPointerException thrown = assertThrows(NullPointerException.class, () ->
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
                 new User(tgId, username, null, totalScore));
 
         assertEquals("Nickname must not be null", thrown.getMessage());
@@ -81,7 +81,7 @@ class UserTest {
     @DisplayName("Конструктор инициализация username null")
     @Test
     void ConstructorNullUsername(){
-        NullPointerException thrown = assertThrows(NullPointerException.class, () ->
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
                 new User(tgId, null, nickname, totalScore));
 
         assertEquals("Username must not be null", thrown.getMessage());

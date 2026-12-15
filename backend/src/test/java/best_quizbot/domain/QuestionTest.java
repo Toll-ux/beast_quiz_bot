@@ -167,7 +167,7 @@ class QuestionTest {
     @DisplayName("Проверка на правильность ответа  на вход null")
     @Test
     void isCorrectAnswerNull(){
-        NullPointerException thrown = assertThrows(NullPointerException.class, () -> qReference.isCorrectAnswer(null));
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> qReference.isCorrectAnswer(null));
 
         assertEquals("ansIndexes can not be null", thrown.getMessage());
     }
