@@ -9,11 +9,29 @@ import java.io.PrintStream;
 import java.util.Scanner;
 import java.util.function.Function;
 
+/**
+ * Консольное приложение для администрированя.
+ *
+ * Приложение запрашивает у админа Telegram ID, создаёт обработчик
+ * диалога админа и дает взаимодействие с ним через консоль.
+ * Все введённые команды передаются в {@link AdminDialogHandler},
+ * а полученные ответы выводятся в консоль.
+ */
 public class AdminClientApplication {
 
     private static final String DEFAULT_URL =
             "http://localhost:8082";
 
+    /**
+     * Точка входа в приложение.
+     *
+     * Получает URL бэкенда из аргументов командной строки.
+     * Если URL не указан, используется DEFAULT_URL.
+     * После этого запускает консольное взаимодействие,
+     * создавая {@link AdminDialogHandler} для введённого Telegram ID.
+     *
+     * @param args аргументы командной строки; первый аргумент — URL бэкенда
+     */
     public static void main(String[] args) {
         String url = (args.length > 0) ? args[0]: DEFAULT_URL;
         run(System.in, System.out, telegramId ->
@@ -24,6 +42,25 @@ public class AdminClientApplication {
         );
     }
 
+    /**
+     * Запускает консольное взаимодействие с административной частью приложения.
+     *
+     * Сначала запрашивает Telegram ID пользователя и проверяет,
+     * что введённое значение является int.
+     * После успешного ввода создаёт хэндлер диалога с помощью
+     * фабрики.
+     *
+     * Выводит краткую инструкцию по началу работы и запускает
+     * цикл обработки команд. Каждая команда передаётся обработчику,
+     * а полученное сообщение выводится на консоль.
+     * Если обработчик возвращает ответ с признаком завершения,
+     * цикл прекращается.
+     *
+     * @param inputStream поток ввода, используемый для чтения данных админа
+     * @param outputStream поток вывода, используемый для отображения сообщений
+     * @param handlerFactory фабрика создания {@link AdminDialogHandler}
+     *                       по Telegram ID админа
+     */
     static void run(
             InputStream inputStream,
             PrintStream outputStream,
