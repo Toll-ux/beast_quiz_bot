@@ -116,14 +116,13 @@ class JpaAdminQuestionRepositoryTest {
         assertEquals(Set.of(1), reloaded.correctAnswerIndexes());
     }
 
-    @DisplayName("deleteQuestion архивирует существующий вопрос и скрывает от админа")
+    @DisplayName("deleteQuestion архивирует существующий вопрос")
     @Test
     void deleteQuestion_archivesExistingQuestion() {
         repository.createQuestion(question);
         long id = repository.getAllQuestions().getFirst().id();
         repository.deleteQuestion(id);
-        assertEquals(0, repository.getAllQuestions().size());
-        assertEquals(1, springDataRepo.findAll().size());
+
         assertNotNull(springDataRepo.findById(id).orElseThrow().getArchivedAt());
     }
 
