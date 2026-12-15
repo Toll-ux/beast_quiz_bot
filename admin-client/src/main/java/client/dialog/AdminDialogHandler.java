@@ -281,7 +281,7 @@ public class AdminDialogHandler {
 
     private String formatUser(UserResponse user) {
         return """
-                Telegram ID: %d
+                User ID: %d
                 Username: %s
                 Nickname: %s
                 Total score: %d
@@ -436,9 +436,7 @@ public class AdminDialogHandler {
         return result.toString();
     }
 
-    // =====================================================
     // Helpers
-    // =====================================================
 
     private Set<Integer> parseIndexes(String input) {
         return Arrays.stream(input.split(";"))
@@ -489,7 +487,7 @@ public class AdminDialogHandler {
                 users
                 user|userId
                 create-user|username|nickname|score
-                update-user|id|username|nickname|score|isAdmin|isReal
+                update-user|userId|username|nickname|score|isAdmin|isReal
                 delete-user|userId
 
                 Questions:
