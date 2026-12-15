@@ -169,4 +169,74 @@ class JpaAdminQuestionRepositoryTest {
         List<Question> all = repository.getAllQuestions();
         assertEquals(2, all.size());
     }
+
+    @DisplayName("getQuestion возвращает null для архивного вопроса")
+    @Test
+    void getQuestion_returnsNullForArchivedQuestion() {
+        repository.createQuestion(question);
+        long id = repository.getAllQuestions().getFirst().id();
+
+        repository.deleteQuestion(id);
+
+        Question found = repository.getQuestion(id);
+
+        assertNull(found);
+    }
+
+    @DisplayName("getQuestion возвращает существующий неархивный вопрос")
+    @Test
+    void getQuestion_returnsActiveQuestion() {
+        repository.createQuestion(question);
+        long id = repository.getAllQuestions().getFirst().id();
+
+        Question found = repository.getQuestion(id);
+
+        assertNotNull(found);
+        assertEquals(id, found.id());
+        assertEquals(question.text(), found.text());
+        assertEquals(question.answers(), found.answers());
+        assertEquals(question.correctAnswerIndexes(), found.correctAnswerIndexes());
+    }
+
+    @DisplayName("getAllQuestions не возвращает архивные вопросы")
+    @Test
+    void getAllQuestions_excludesArchivedQuestions() {
+        repository.createQuestion(question);
+
+        Question secondQuestion = new Question(
+                2,
+                "second question",
+                List.of("a", "b"),
+                Set.of(0)
+        );
+
+        repository.createQuestion(secondQuestion);
+
+        List<Question> beforeArchiving = repository.getAllQuestions();
+        assertEquals(2, beforeArchiving.size());
+
+        long archivedId = beforeArchiving.getFirst().id();
+
+        repository.deleteQuestion(archivedId);
+
+        List<Question> afterArchiving = repository.getAllQuestions();
+
+        assertEquals(1, afterArchiving.size());
+        assertEquals(secondQuestion.text(), afterArchiving.getFirst().text());
+    }
+
+    @DisplayName("getAllQuestions скрывает архивные вопросы, но они остаются в БД")
+    @Test
+    void getAllQuestions_archivedQuestionsRemainInDatabase() {
+        repository.createQuestion(question);
+
+        long id = repository.getAllQuestions().getFirst().id();
+
+        repository.deleteQuestion(id);
+
+        assertTrue(repository.getAllQuestions().isEmpty());
+
+        assertTrue(springDataRepo.findById(id).isPresent());
+        assertNotNull(springDataRepo.findById(id).orElseThrow().getArchivedAt());
+    }
 }
