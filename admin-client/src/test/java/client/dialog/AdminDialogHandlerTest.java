@@ -275,7 +275,7 @@ class AdminDialogHandlerTest {
                 adminDialogHandler.handleMessage("user|12345");
 
         assertEquals("""
-            Telegram ID: 12345
+            User ID: 12345
             Username: alice
             Nickname: Alice
             Total score: 150
