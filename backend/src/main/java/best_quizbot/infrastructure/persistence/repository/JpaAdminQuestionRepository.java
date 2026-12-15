@@ -9,6 +9,8 @@ import jakarta.persistence.EntityManager;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,15 +24,17 @@ public class JpaAdminQuestionRepository implements AdminQuestionRepository {
     private final SpringDataQuestionRepository springDataRepo;
     private final QuestionMapper questionMapper;
     private final EntityManager entityManager;
-
+    private final Clock clock;
 
     public JpaAdminQuestionRepository(
             SpringDataQuestionRepository springDataRepo,
             QuestionMapper questionMapper,
-            EntityManager entityManager) {
+            EntityManager entityManager,
+            Clock clock) {
         this.springDataRepo = springDataRepo;
         this.questionMapper = questionMapper;
         this.entityManager = entityManager;
+        this.clock = clock;
     }
 
 
@@ -61,11 +65,20 @@ public class JpaAdminQuestionRepository implements AdminQuestionRepository {
         springDataRepo.save(freshEntity);
     }
 
+    /**
+     * Архивирует вопрос вместо физического удаления: строка остаётся в БД,
+     * поэтому ссылки из quiz_session_questions не рвутся и идущие квизы не ломаются,
+     * а история завершённых сохраняется. В выдачу квиза архивные вопросы не попадают
+     * (см. findQuestionsUnique и countByArchivedAtIsNull).
+     *
+     * @throws IllegalArgumentException если вопроса с таким id нет
+     */
     @Override
     public void deleteQuestion(long questionId) throws IllegalArgumentException{
-        if (!springDataRepo.existsById(questionId))
-            throw new IllegalArgumentException("Question not found with id: " + questionId);
-        springDataRepo.deleteById(questionId);
+        QuestionEntity questionEntity = springDataRepo.findById(questionId)
+                .orElseThrow(() -> new IllegalArgumentException("Question not found with id: " + questionId));
+        questionEntity.archive(LocalDateTime.now(clock));
+        springDataRepo.save(questionEntity);
     }
 
 

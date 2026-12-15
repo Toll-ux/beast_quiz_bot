@@ -19,9 +19,13 @@ CREATE TABLE IF NOT EXISTS users (
       (((is_user_real = 1 AND telegram_id IS NOT NULL AND telegram_id > 0) OR (is_user_real = 0 AND telegram_id IS NULL)))
 )@@
 
+-- archived_at: вопрос не удаляется физически, а помечается архивным и перестаёт
+-- попадать в выдачу квиза. Так не рвутся ссылки из quiz_session_questions
+-- (идущие квизы продолжают работать) и сохраняется история завершённых.
 CREATE TABLE IF NOT EXISTS questions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    text text NOT NULL
+    text text NOT NULL,
+    archived_at TEXT DEFAULT NULL
 )@@
 
 -- Минимум вариантов ответа и наличие хотя бы одного правильного варианта уже проверяется в домене
