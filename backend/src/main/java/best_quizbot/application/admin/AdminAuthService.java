@@ -4,10 +4,12 @@ import best_quizbot.application.port.AdminCredentialsRepository;
 import best_quizbot.application.port.AdminSessionRepository;
 import best_quizbot.domain.AdminCredentials;
 import best_quizbot.domain.AdminSession;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -19,8 +21,8 @@ import java.util.UUID;
 @Service
 public class AdminAuthService {
 
-    /**Время жизни сессии и шаг скользящего окна*/
-    private static final long SESSION_TTL_MINUTES = 30;
+    /**Время жизни сессии и шаг скользящего окна. Задаётся свойством quizbot.admin.session-ttl*/
+    private final Duration sessionTtl;
 
     private final AdminSessionRepository adminSessionRepo;
     private final AdminCredentialsRepository adminCredentialsRepo;
@@ -31,12 +33,14 @@ public class AdminAuthService {
             AdminSessionRepository adminSessionRepo,
             AdminCredentialsRepository adminCredentialsRepo,
             PasswordEncoder passwordEncoder,
-            Clock clock
+            Clock clock,
+            @Value("${quizbot.admin.session-ttl}") Duration sessionTtl
     ) {
         this.adminSessionRepo = adminSessionRepo;
         this.adminCredentialsRepo = adminCredentialsRepo;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
+        this.sessionTtl = sessionTtl;
     }
 
     /**
@@ -60,7 +64,7 @@ public class AdminAuthService {
         }
 
         String token = UUID.randomUUID().toString();
-        LocalDateTime expiresAt = LocalDateTime.now(clock).plusMinutes(SESSION_TTL_MINUTES);
+        LocalDateTime expiresAt = LocalDateTime.now(clock).plus(sessionTtl);
         adminSessionRepo.createSession(new AdminSession(token, credentials.getUserId(), expiresAt));
         return token;
     }
@@ -83,7 +87,7 @@ public class AdminAuthService {
             throw new AdminAuthenticationException("Session expired");
         }
 
-        adminSessionRepo.extendSession(token, LocalDateTime.now(clock).plusMinutes(SESSION_TTL_MINUTES));
+        adminSessionRepo.extendSession(token, LocalDateTime.now(clock).plus(sessionTtl));
         return session.userId;
     }
 

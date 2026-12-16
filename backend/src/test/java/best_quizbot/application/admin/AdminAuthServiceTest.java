@@ -8,17 +8,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+
+import java.time.*;
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 
 class AdminAuthServiceTest {
@@ -33,12 +31,15 @@ class AdminAuthServiceTest {
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
 
+    private final Duration SESSION_TTL = Duration.ofSeconds(2);
+
     @BeforeEach
     void setUp() {
         adminAuthService = new AdminAuthService(adminSessionRepo,
                 adminCredentialsRepo,
                 passwordEncoder,
-                clock
+                clock,
+                SESSION_TTL
         );
     }
 
@@ -189,4 +190,40 @@ class AdminAuthServiceTest {
         adminAuthService.setInitialPassword(telegramId, "password");
         verify(adminCredentialsRepo).savePasswordHash(telegramId, passwordHash);
     }
+
+    @DisplayName("authenticate выбрасывает из сессии, когда с момента login прошло ровно TTL")
+    @Test
+    void authenticateAfterTtlElapsed_expiresSession() {
+        AdminCredentials credentials = new AdminCredentials(userId, passwordHash);
+
+        when(adminCredentialsRepo.findCredentialsByTelegramId(telegramId))
+                .thenReturn(Optional.of(credentials));
+        when(passwordEncoder.matches(password, passwordHash)).thenReturn(true);
+
+        String issuedToken = adminAuthService.login(telegramId, password);
+        ArgumentCaptor<AdminSession> sessionCaptor = ArgumentCaptor.forClass(AdminSession.class);
+        verify(adminSessionRepo).createSession(sessionCaptor.capture());
+        AdminSession issuedSession = sessionCaptor.getValue();
+
+        assertEquals(LocalDateTime.now(clock).plus(SESSION_TTL), issuedSession.expiresAt);
+
+        Clock shiftedClock = Clock.offset(clock, SESSION_TTL);
+        AdminAuthService serviceAfterTtl = new  AdminAuthService(
+                                                adminSessionRepo,
+                                                adminCredentialsRepo,
+                                                passwordEncoder,
+                                                shiftedClock,
+                                                SESSION_TTL);
+
+        when(adminSessionRepo.findByToken(issuedToken)).thenReturn(Optional.of(issuedSession));
+
+        Exception thrown = assertThrows(RuntimeException.class, () -> {
+            serviceAfterTtl.authenticate(issuedToken);
+        });
+
+        assertEquals("Session expired", thrown.getMessage());
+        verify(adminSessionRepo).deleteSession(issuedToken);
+        verify(adminSessionRepo, never()).extendSession(eq(issuedToken), any());
+    }
+
 }
