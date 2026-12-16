@@ -17,17 +17,17 @@ public interface AdminUserRepository {
      *           у которых telegramId == null
      * @return Optional.empty(), если юзера с таким id нет
      */
-    Optional<AdminView> getUserById(long id);
+    Optional<AdminUserView> getUserById(long id);
 
     /** @return список всех юзеров (и реальных, и фейковых) вместе с их db-id*/
-    List<AdminView> getAllUsers();
+    List<AdminUserView> getAllUsers();
 
     /**
      * @param user db-id юзера, которого нужно обновить, и его новые данные.
      *             Юзер ищется по {@code user.id()}, telegramId не используется для поиска
      * @throws IllegalArgumentException если user == null, либо юзера с таким id в БД нет
      */
-    void updateUser(AdminView user) throws IllegalArgumentException;
+    void updateUser(AdminUserView user) throws IllegalArgumentException;
 
     /**
      * @param userId db-id юзера, которого нужно удалить

@@ -1,6 +1,6 @@
 package best_quizbot.infrastructure.persistence.repository;
 
-import best_quizbot.application.port.AdminView;
+import best_quizbot.application.port.AdminUserView;
 import best_quizbot.domain.User;
 import best_quizbot.infrastructure.persistence.mapper.UserMapper;
 import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataUserRepository;
@@ -44,7 +44,7 @@ class JpaAdminUserRepositoryTest {
         repository.createFakeUser(new User(null, "@fake", "fakeNick", 0, false));
         springDataRepo.save(new best_quizbot.infrastructure.persistence.entity.UserEntity(555L));
 
-        List<AdminView> all = repository.getAllUsers();
+        List<AdminUserView> all = repository.getAllUsers();
 
         assertEquals(2, all.size());
         assertTrue(all.stream().allMatch(v -> v.id() > 0));
@@ -59,7 +59,7 @@ class JpaAdminUserRepositoryTest {
         repository.createFakeUser(new User(null, "@fake", "fakeNick", 0, false));
         long id = repository.getAllUsers().get(0).id();
 
-        Optional<AdminView> found = repository.getUserById(id);
+        Optional<AdminUserView> found = repository.getUserById(id);
 
         assertTrue(found.isPresent());
         assertNull(found.get().user().telegramId);
@@ -80,7 +80,7 @@ class JpaAdminUserRepositoryTest {
         assertEquals("createFakeUser can only create a fake user: telegramId must be null and isUserReal must be false", exp.getMessage());
     }
 
-    @DisplayName("updateUser не позволяет обновить юзера если AdminView == null")
+    @DisplayName("updateUser не позволяет обновить юзера если AdminUserView == null")
     @Test
     void updateUser_doesNotAllowNullAdminView() {
         IllegalArgumentException exp = assertThrows(IllegalArgumentException.class, () -> repository.updateUser(null));
@@ -94,9 +94,9 @@ class JpaAdminUserRepositoryTest {
         long id = repository.getAllUsers().get(0).id();
 
         User updated = new User(null, "@newFake", "newNick", 50, false);
-        repository.updateUser(new AdminView(id, updated));
+        repository.updateUser(new AdminUserView(id, updated));
 
-        AdminView reloaded = repository.getUserById(id).orElseThrow();
+        AdminUserView reloaded = repository.getUserById(id).orElseThrow();
         assertEquals("@newFake", reloaded.user().getUsername());
         assertEquals("newNick", reloaded.user().getNickname());
         assertEquals(50, reloaded.user().getTotalScore());
@@ -110,9 +110,9 @@ class JpaAdminUserRepositoryTest {
         long id = entity.getId();
 
         User updated = new User(555L, "@newReal", "newRealNick", 77, true);
-        repository.updateUser(new AdminView(id, updated));
+        repository.updateUser(new AdminUserView(id, updated));
 
-        AdminView reloaded = repository.getUserById(id).orElseThrow();
+        AdminUserView reloaded = repository.getUserById(id).orElseThrow();
         assertEquals("@newReal", reloaded.user().getUsername());
         assertEquals(77, reloaded.user().getTotalScore());
         assertEquals(555L, reloaded.user().telegramId);
@@ -153,7 +153,7 @@ class JpaAdminUserRepositoryTest {
     @DisplayName("getUserById возвращает Optional.empty() для несуществующего id")
     @Test
     void getUserById_returnsEmptyForMissingId() {
-        Optional<AdminView> found = repository.getUserById(999999L);
+        Optional<AdminUserView> found = repository.getUserById(999999L);
         assertTrue(found.isEmpty());
     }
 }

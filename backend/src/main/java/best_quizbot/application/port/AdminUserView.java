@@ -10,5 +10,5 @@ import best_quizbot.domain.User;
  * @param id db-id (первичный ключ в таблице users), а не telegramId
  * @param user данные юзера
  */
-public record AdminView(long id, User user) {
+public record AdminUserView(long id, User user) {
 }

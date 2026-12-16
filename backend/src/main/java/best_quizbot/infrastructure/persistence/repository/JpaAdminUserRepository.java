@@ -1,7 +1,7 @@
 package best_quizbot.infrastructure.persistence.repository;
 
 import best_quizbot.application.port.AdminUserRepository;
-import best_quizbot.application.port.AdminView;
+import best_quizbot.application.port.AdminUserView;
 import best_quizbot.domain.User;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
 import best_quizbot.infrastructure.persistence.mapper.UserMapper;
@@ -49,7 +49,7 @@ public class JpaAdminUserRepository implements AdminUserRepository {
      * @return Optional.empty(), если юзера с таким id нет
      */
     @Override
-    public Optional<AdminView> getUserById(long id){
+    public Optional<AdminUserView> getUserById(long id){
         Optional<UserEntity>  entity = springDataRepo.findById(id);
         return Optional.ofNullable(userMapper.toAdminView(entity.orElse(null)));
     }
@@ -58,7 +58,7 @@ public class JpaAdminUserRepository implements AdminUserRepository {
      * Возвращает всех юзеров — и реальных, и фейковых — вместе с их db-id.
      */
     @Override
-    public List<AdminView> getAllUsers(){
+    public List<AdminUserView> getAllUsers(){
         return springDataRepo.findAll().stream()
                 .map(userMapper::toAdminView)
                 .collect(Collectors.toList());
@@ -71,7 +71,7 @@ public class JpaAdminUserRepository implements AdminUserRepository {
      * @throws IllegalArgumentException если user == null, либо юзера с таким id в БД нет
      */
     @Override
-    public void updateUser(AdminView user) throws IllegalArgumentException{
+    public void updateUser(AdminUserView user) throws IllegalArgumentException{
         if (user == null)
             throw new IllegalArgumentException("User cannot be null");
         UserEntity userEntity = springDataRepo.findById(user.id())
