@@ -1,8 +1,9 @@
 package best_quizbot.application.admin;
 
+import best_quizbot.application.port.AdminQuestionView;
 import best_quizbot.application.port.AdminUserRepository;
 import best_quizbot.application.port.AdminQuestionRepository;
-import best_quizbot.application.port.AdminView;
+import best_quizbot.application.port.AdminUserView;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.User;
 
@@ -81,8 +82,10 @@ public class AdminService {
      * @param token токен сессии вызывающего админа
      * @param user фейковый юзер для сохранения
      * @throws AdminAuthenticationException если token невалиден или просрочен
+     * @throws IllegalArgumentException если user создается с полями, непредусмотренными доменом
      */
-    public void saveFakeUser(String token, User user) throws AdminAuthenticationException {
+    public void saveFakeUser(String token, User user)
+            throws AdminAuthenticationException, IllegalArgumentException{
         adminAuth.authenticate(token);
         adminUserRepository.createFakeUser(user);
     }
@@ -93,7 +96,7 @@ public class AdminService {
      * @return Optional с юзером и его db-id, либо Optional.empty(), если юзера с таким id нет
      * @throws AdminAuthenticationException если token невалиден или просрочен
      */
-    public Optional<AdminView> getUserById(String token, Long id) throws AdminAuthenticationException {
+    public Optional<AdminUserView> getUserById(String token, Long id) throws AdminAuthenticationException {
         adminAuth.authenticate(token);
         return adminUserRepository.getUserById(id);
     }
@@ -103,7 +106,7 @@ public class AdminService {
      * @return список всех юзеров (и реальных, и фейковых) вместе с их db-id
      * @throws AdminAuthenticationException если token невалиден или просрочен
      */
-    public List<AdminView> getAllUsers(String token) throws AdminAuthenticationException {
+    public List<AdminUserView> getAllUsers(String token) throws AdminAuthenticationException {
         adminAuth.authenticate(token);
         return adminUserRepository.getAllUsers();
     }
@@ -114,7 +117,8 @@ public class AdminService {
      * @throws AdminAuthenticationException если token невалиден или просрочен
      * @throws IllegalArgumentException если user == null, либо юзера с таким id в БД нет
      */
-    public void updateUser(String token, AdminView user) throws AdminAuthenticationException {
+    public void updateUser(String token, AdminUserView user)
+            throws AdminAuthenticationException, IllegalArgumentException {
         adminAuth.authenticate(token);
         adminUserRepository.updateUser(user);
     }
@@ -125,7 +129,8 @@ public class AdminService {
      * @throws AdminAuthenticationException если token невалиден или просрочен
      * @throws IllegalArgumentException если юзера с таким id в БД нет
      */
-    public void deleteUser(String token, long id) throws AdminAuthenticationException {
+    public void deleteUser(String token, long id)
+            throws AdminAuthenticationException, IllegalArgumentException {
         adminAuth.authenticate(token);
         adminUserRepository.deleteUserById(id);
     }
@@ -137,8 +142,10 @@ public class AdminService {
      * @param token токен сессии вызывающего админа
      * @param question новый вопрос
      * @throws AdminAuthenticationException если token невалиден или просрочен
+     * @throws IllegalArgumentException если вопроса с таким id нет
      */
-    public void createQuestion(String token, Question question) throws AdminAuthenticationException {
+    public void createQuestion(String token, Question question)
+            throws AdminAuthenticationException, IllegalArgumentException {
         adminAuth.authenticate(token);
         adminQuestionRepository.createQuestion(question);
     }
@@ -147,8 +154,10 @@ public class AdminService {
      * @param token токен сессии вызывающего админа
      * @param question вопрос с обновлёнными данными (включая id)
      * @throws AdminAuthenticationException если token невалиден или просрочен
+     * @throws IllegalArgumentException если вопроса с таким id нет
      */
-    public void updateQuestion(String token, Question question) throws AdminAuthenticationException {
+    public void updateQuestion(String token, Question question)
+            throws AdminAuthenticationException, IllegalArgumentException {
         adminAuth.authenticate(token);
         adminQuestionRepository.updateQuestion(question);
     }
@@ -157,18 +166,37 @@ public class AdminService {
      * @param token токен сессии вызывающего админа
      * @param questionId id вопроса, который нужно удалить
      * @throws AdminAuthenticationException если token невалиден или просрочен
+     * @throws IllegalArgumentException если вопроса с таким id нет
      */
-    public void deleteQuestion(String token, long questionId) throws AdminAuthenticationException {
+    public void archiveQuestion(String token, long questionId)
+            throws AdminAuthenticationException, IllegalArgumentException {
         adminAuth.authenticate(token);
-        adminQuestionRepository.deleteQuestion(questionId);
+        adminQuestionRepository.archiveQuestion(questionId);
+    }
+
+    /**
+     * Возвращает вопрос из архива: он снова начинает попадать в выдачу квиза.
+     * Для уже активного вопроса вызов ничего не меняет.
+     *
+     * @param token токен сессии вызывающего админа
+     * @param questionId id вопроса, который нужно восстановить
+     * @throws AdminAuthenticationException если token невалиден или просрочен
+     * @throws IllegalArgumentException если вопроса с таким id нет
+     */
+    public void restoreQuestion(String token, long questionId)
+            throws AdminAuthenticationException, IllegalArgumentException{
+        adminAuth.authenticate(token);
+        adminQuestionRepository.restoreQuestion(questionId);
     }
 
     /**
      * @param token токен сессии вызывающего админа
      * @param questionId id искомого вопроса
      * @throws AdminAuthenticationException если token невалиден или просрочен
+     * @throws IllegalArgumentException если вопроса с таким id нет
      */
-    public Question getQuestion(String token, long questionId) throws AdminAuthenticationException {
+    public AdminQuestionView getQuestion(String token, long questionId)
+            throws AdminAuthenticationException, IllegalArgumentException {
         adminAuth.authenticate(token);
         return adminQuestionRepository.getQuestion(questionId);
     }
@@ -177,7 +205,7 @@ public class AdminService {
      * @param token токен сессии вызывающего админа
      * @throws AdminAuthenticationException если token невалиден или просрочен
      */
-    public List<Question> getAllQuestions(String token) throws AdminAuthenticationException {
+    public List<AdminQuestionView> getAllQuestions(String token) throws AdminAuthenticationException {
         adminAuth.authenticate(token);
         return adminQuestionRepository.getAllQuestions();
     }
