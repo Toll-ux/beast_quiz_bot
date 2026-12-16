@@ -1,6 +1,6 @@
 package best_quizbot.infrastructure.persistence.mapper;
 
-import best_quizbot.application.port.AdminView;
+import best_quizbot.application.port.AdminUserView;
 import best_quizbot.domain.User;
 import best_quizbot.domain.UserPermissions;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
@@ -162,7 +162,7 @@ class UserMapperTest {
         entity.setTotalScore(10);
         setId(entity, 42L);
 
-        AdminView view = userMapper.toAdminView(entity);
+        AdminUserView view = userMapper.toAdminView(entity);
 
         assertEquals(42L, view.id());
         assertEquals(telegram_id, view.user().telegramId);
@@ -179,7 +179,7 @@ class UserMapperTest {
         entity.setUserReal(false);
         setId(entity, 7L);
 
-        AdminView view = userMapper.toAdminView(entity);
+        AdminUserView view = userMapper.toAdminView(entity);
 
         assertEquals(7L, view.id());
         assertNull(view.user().telegramId);
