@@ -8,5 +8,6 @@ public record QuestionResponse(
         int id,
         String text,
         List<String> answers,
-        Set<Integer> correctAnswerIndexes
+        Set<Integer> correctAnswerIndexes,
+        String archivedAt
 ) {}

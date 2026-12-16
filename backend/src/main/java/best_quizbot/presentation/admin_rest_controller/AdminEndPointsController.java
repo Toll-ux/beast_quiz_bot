@@ -4,8 +4,9 @@ import best_quizbot.application.admin.AdminAuthService;
 import best_quizbot.application.admin.AdminAuthenticationException;
 import best_quizbot.application.admin.AdminService;
 import best_quizbot.application.port.AdminQuestionRepository;
+import best_quizbot.application.port.AdminQuestionView;
 import best_quizbot.application.port.AdminUserRepository;
-import best_quizbot.application.port.AdminView;
+import best_quizbot.application.port.AdminUserView;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.User;
 import best_quizbot.presentation.admin_rest_controller.dto.request.CreateFakeUserRequest;
@@ -78,7 +79,7 @@ public class AdminEndPointsController {
     public ResponseEntity<?> getUserById(
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id) {
-        Optional<AdminView> user;
+        Optional<AdminUserView> user;
         try {
             String token = AdminAuthHeader.extractToken(authorization);
             user = adminService.getUserById(token, id);
@@ -94,7 +95,7 @@ public class AdminEndPointsController {
     /** /admin/users - GET запрос. Список всех юзеров (реальных и фейковых) вместе с их db-id.*/
     @GetMapping("/users")
     public ResponseEntity<?> getAllUsers(@RequestHeader("Authorization") String authorization) {
-        List<AdminView> users;
+        List<AdminUserView> users;
         try {
             String token = AdminAuthHeader.extractToken(authorization);
             users = adminService.getAllUsers(token);
@@ -123,7 +124,7 @@ public class AdminEndPointsController {
             @RequestBody UpdateUserRequest request) {
         try {
             String token = AdminAuthHeader.extractToken(authorization);
-            Optional<AdminView> existing = adminService.getUserById(token, id);
+            Optional<AdminUserView> existing = adminService.getUserById(token, id);
             if (existing.isEmpty()) {
                 return ResponseEntity.notFound().build();
             }
@@ -133,7 +134,7 @@ public class AdminEndPointsController {
             if (request.isAdmin()) {
                 user.becomeAdmin();
             }
-            adminService.updateUser(token, new AdminView(id, user));
+            adminService.updateUser(token, new AdminUserView(id, user));
         } catch (AdminAuthenticationException e) {
             return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -206,12 +207,34 @@ public class AdminEndPointsController {
 
     /** /admin/questions/{id} - DELETE запрос.*/
     @DeleteMapping("/questions/{id}")
-    public ResponseEntity<?> deleteQuestion(
+    public ResponseEntity<?> archiveQuestion(
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id) {
         try {
             String token = AdminAuthHeader.extractToken(authorization);
-            adminService.deleteQuestion(token, id);
+            adminService.archiveQuestion(token, id);
+        } catch (AdminAuthenticationException e) {
+            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    /** /admin/questions/{id}/restore - POST запрос. Возвращает вопрос из архива,
+     * операция обратная DELETE /admin/questions/{id}. Для активного вопроса ничего не меняет.
+     *
+     * @param authorization заголовок "Authorization: Bearer &lt;token&gt;"
+     * @param id id вопроса, который нужно восстановить
+     * @return 200 при успехе; 401 при невалидном токене; 400, если вопроса с таким id нет
+     */
+    @PostMapping("/questions/{id}/restore")
+    public ResponseEntity<?> restoreQuestion(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable("id") long id){
+        try {
+            String token = AdminAuthHeader.extractToken(authorization);
+            adminService.restoreQuestion(token, id);
         } catch (AdminAuthenticationException e) {
             return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -225,7 +248,7 @@ public class AdminEndPointsController {
     public ResponseEntity<?> getQuestion(
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id) {
-        Question question;
+        AdminQuestionView question;
         try {
             String token = AdminAuthHeader.extractToken(authorization);
             question = adminService.getQuestion(token, id);
@@ -240,7 +263,7 @@ public class AdminEndPointsController {
     /** /admin/questions - GET запрос. Список всех вопросов.*/
     @GetMapping("/questions")
     public ResponseEntity<?> getAllQuestions(@RequestHeader("Authorization") String authorization) {
-        List<Question> questions;
+        List<AdminQuestionView> questions;
         try {
             String token = AdminAuthHeader.extractToken(authorization);
             questions = adminService.getAllQuestions(token);
@@ -256,7 +279,7 @@ public class AdminEndPointsController {
 
     /** @param user db-id юзера вместе с его доменными данными — db-id нужен отдельно,
      *              так как {@link User} сам его не хранит */
-    private UserResponse toResponse(AdminView user) {
+    private UserResponse toResponse(AdminUserView user) {
         return new UserResponse(
                 user.id(),
                 user.user().telegramId,
@@ -268,12 +291,13 @@ public class AdminEndPointsController {
         );
     }
 
-    private QuestionResponse toResponse(Question question) {
+    private QuestionResponse toResponse(AdminQuestionView question) {
         return new QuestionResponse(
-                question.id(),
-                question.text(),
-                question.answers(),
-                question.correctAnswerIndexes()
+                question.question().id(),
+                question.question().text(),
+                question.question().answers(),
+                question.question().correctAnswerIndexes(),
+                question.archivedAt() == null ? null : question.archivedAt().toString()
         );
     }
 }

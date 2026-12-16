@@ -146,7 +146,9 @@ public class AdminDialogHandler {
 
                 case "update-question" -> updateQuestion(parts);
 
-                case "delete-question" -> deleteQuestion(parts);
+                case "archive-question" -> archiveQuestion(parts);
+
+                case "restore-question" -> restoreQuestion(parts);
 
                 // Other
 
@@ -630,15 +632,28 @@ public class AdminDialogHandler {
      * @throws IllegalArgumentException если количество аргументов некорректно
      *                                   или ид не является числом
      */
-    private AdminDialogResponse deleteQuestion(String[] parts) {
+    private AdminDialogResponse archiveQuestion(String[] parts) {
         requireArguments(parts, 2);
 
-        adminBackendClient.deleteQuestion(
+        adminBackendClient.archiveQuestion(
                 Long.parseLong(parts[1])
         );
 
         return new AdminDialogResponse(
-                "Question successfully deleted.",
+                "Question successfully archived.",
+                false
+        );
+    }
+
+    private AdminDialogResponse restoreQuestion(String[] parts){
+        requireArguments(parts, 2);
+
+        adminBackendClient.restoreQuestion(
+                Long.parseLong(parts[1])
+        );
+
+        return new AdminDialogResponse(
+                "Question successfully restored.",
                 false
         );
     }
@@ -672,7 +687,12 @@ public class AdminDialogHandler {
         }
 
         result.append("Correct answer indexes: ")
-                .append(question.correctAnswerIndexes())
+                .append(question.correctAnswerIndexes());
+
+        result.append("\nStatus: ")
+                .append(question.archivedAt() == null
+                        ? "Active"
+                        : "Archived at " + question.archivedAt())
                 .append("\n--------------------------");
 
         return result.toString();
@@ -791,7 +811,8 @@ public class AdminDialogHandler {
                 question|id
                 create-question|text|answer1;answer2;answer3;...|correctIndex1;correctIndex2;...
                 update-question|id|text|answer1;answer2;answer3;...|correctIndex1;correctIndex2;...
-                delete-question|id
+                archive-question|id
+                restore-question|id
 
                 Other:
                 h - help

@@ -49,7 +49,9 @@ public interface AdminBackendClient {
             Set<Integer> correctAnswerIndexes
     );
 
-    void deleteQuestion(long questionId);
+    void archiveQuestion(long questionId);
+
+    void restoreQuestion(long questionId);
 
     /**security checks for admin operations, only admin can perform these operations,
      * implementation of the check in the backend is needed.

@@ -330,11 +330,29 @@ public class AdminBackendRestClient implements AdminBackendClient {
      * DELETE /admin/questions/{id}
      */
     @Override
-    public void deleteQuestion(long questionId)
+    public void archiveQuestion(long questionId)
             throws HttpClientErrorException, IllegalStateException {
 
         authorized(restClient.delete()
                 .uri("/admin/questions/{id}", questionId))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * POST /admin/questions/{id}/restore — возвращает вопрос из архива.
+     *
+     * @param questionId id вопроса, который нужно восстановить
+     * @throws HttpClientErrorException если backend вернул ошибочный статус
+     *                                  (401 при невалидном токене, 400 при неизвестном id)
+     * @throws IllegalStateException если админ не аутентифицирован (нет токена сессии)
+     */
+    @Override
+    public void restoreQuestion(long questionId)
+            throws HttpClientErrorException, IllegalStateException{
+
+        authorized(restClient.post()
+                .uri("/admin/questions/{id}/restore", questionId))
                 .retrieve()
                 .toBodilessEntity();
     }
