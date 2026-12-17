@@ -11,7 +11,7 @@
     <artifactId>beast-quiz-bot</artifactId>
     <version>1.0-SNAPSHOT</version>
 
-    <!--    Тип Maven-проекта. Значение pom означает, что это родительский проект а не самостоятельное приложение-->
+    <!--    Тип Maven-проекта. Значение pom означает, что это родительский проект, а не самостоятельное приложение-->
     <packaging>pom</packaging>
 
     <properties>
@@ -40,5 +40,73 @@
         <module>admin-backend-rest-client</module>
         <module>admin-client</module>
     </modules>
+
+
+    <!--
+    Для запуска мутационных тестов mvn clean install -Ppitest && mvn pitest:report-aggregate-module -Ppitest
+    Отчет о тестах находится в target/pit-reports/index.html.
+    Открывать как веб страницу (IntelliJ IDEA так позволяет делать правый клик -> Open in -> Browser)
+
+    Важно: тесты сильно нагружают CPU и идут долго. Это нормально.
+     Мутационные тесты не являются "серебряной пулей". Часть выживших мутантов относится к логам,
+      DTO или эквивалентным мутациям, которые не меняют поведение программы.
+      Больше 80% здоровому человеку делать не надо!!!!
+     -->
+    <profiles>
+        <profile>
+            <id>pitest</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>1.30.2</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>1.2.3</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <targetClasses>
+                                <param>best_quizbot.*</param>
+                                <param>client.*</param>
+                                <param>config.*</param>
+                            </targetClasses>
+                            <targetTests>
+                                <param>best_quizbot.*</param>
+                                <param>client.*</param>
+                                <param>config.*</param>
+                            </targetTests>
+                            <!-- Исключаем тяжёлые тесты старта приложения -->
+                            <excludedTestClasses>
+                                <param>*StartupTest</param>
+                                <param>*IT</param>
+                            </excludedTestClasses>
+                            <!-- Запускаем в 4 потока (по числу ядер процессора) -->
+                            <threads>4</threads>
+                            <outputFormats>
+                                <outputFormat>XML</outputFormat>
+                                <outputFormat>HTML</outputFormat>
+                            </outputFormats>
+                            <timestampedReports>false</timestampedReports>
+                            <exportLineCoverage>true</exportLineCoverage>
+                            <failWhenNoMutations>false</failWhenNoMutations>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>pitest-run</id>
+                                <phase>test</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>
