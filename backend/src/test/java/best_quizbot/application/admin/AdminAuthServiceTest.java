@@ -100,7 +100,7 @@ class AdminAuthServiceTest {
         when(passwordEncoder.matches(password, passwordHash)).thenReturn(true);
         String resultToken = adminAuthService.login(telegramId, password);
         assertNotNull(resultToken);
-        LocalDateTime expectedExpiresAt = LocalDateTime.now(clock).plusMinutes(30);
+        LocalDateTime expectedExpiresAt = LocalDateTime.now(clock).plus(SESSION_TTL);
         verify(adminSessionRepo).createSession(argThat(session ->
                 session.token.equals(resultToken)
                         && session.userId == userId
@@ -117,7 +117,7 @@ class AdminAuthServiceTest {
         when(adminSessionRepo.findByToken(token)).thenReturn(Optional.of(session));
         long result = adminAuthService.authenticate(token);
         assertEquals(userId, result);
-        LocalDateTime expectedNewExpiresAt = LocalDateTime.now(clock).plusMinutes(30);
+        LocalDateTime expectedNewExpiresAt = LocalDateTime.now(clock).plus(SESSION_TTL);
         verify(adminSessionRepo).extendSession(token, expectedNewExpiresAt);
     }
 

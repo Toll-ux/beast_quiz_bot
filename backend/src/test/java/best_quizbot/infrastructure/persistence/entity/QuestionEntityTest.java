@@ -268,4 +268,34 @@ class QuestionEntityTest {
 
         assertEquals(archiveTime, question.getArchivedAt());
     }
+
+
+    @DisplayName("Архив вызывается дважды сохраняет время первого архива")
+    @Test
+    void archive_calledTwice_keepsFirstArchiveTime(){
+        LocalDateTime archiveTime1 = LocalDateTime.of(2026, 12, 15, 12, 30);
+        LocalDateTime archiveTime2 = LocalDateTime.of(2027, 12, 13, 20, 30);
+        question.archive(archiveTime1);
+        question.archive(archiveTime2);
+
+        assertEquals(archiveTime1, question.getArchivedAt());
+    }
+
+    @DisplayName("Восстановление активного вопроса ничего не делает")
+    @Test
+    void restore_onActiveQuestion_doesNothing(){
+        assertNull(question.getArchivedAt());
+        question.restore();
+        assertNull(question.getArchivedAt());
+    }
+
+    @DisplayName("восстановить очищает дату архивации")
+    @Test
+    void restore_clearsArchivedAt(){
+        LocalDateTime archiveTime = LocalDateTime.of(2026, 12, 15, 12, 30);
+        question.archive(archiveTime);
+        assertEquals(archiveTime, question.getArchivedAt());
+        question.restore();
+        assertNull(question.getArchivedAt());
+    }
 }

@@ -11,6 +11,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -87,4 +88,61 @@ class SpringDataQuestionRepositoryTest {
         List<QuestionEntity> result = repository.findQuestionsUnique(5);
         assertThat(result).hasSize(2);
     }
+
+
+    @DisplayName("Поиск уникальных вопросов, исключая архивные вопросы")
+    @Test
+    void findQuestionsUnique_excludesArchivedQuestions(){
+        QuestionEntity question1 = new QuestionEntity("Question 1");
+        QuestionEntity question2 = new QuestionEntity("Question 2");
+        question1.restore();
+        question2.archive(LocalDateTime.now());
+
+        repository.saveAll(List.of(
+                question1,
+                question2
+        ));
+        repository.flush();
+
+        List<QuestionEntity> result = repository.findQuestionsUnique(5);
+        assertThat(result).hasSize(1);
+        assertThat(result).contains(question1);
+    }
+
+
+    @DisplayName("ArchivedAt = null учитывает только активные вопросы.")
+    @Test
+    void countByArchivedAtIsNull_countsOnlyActiveQuestions(){
+        QuestionEntity question1 = new QuestionEntity("Question 1");
+        QuestionEntity question2 = new QuestionEntity("Question 2");
+        question1.restore();
+        question2.archive(LocalDateTime.now());
+
+        repository.saveAll(List.of(
+                question1,
+                question2
+        ));
+        repository.flush();
+
+        assertThat(repository.countByArchivedAtIsNull()).isEqualTo(1);
+    }
+
+
+    @DisplayName("countByArchivedAtIsNull возвращает 0, если все вопросы архивные.")
+    @Test
+    void countByArchivedAtIsNull_returnsZeroWhenAllArchived(){
+        QuestionEntity question1 = new QuestionEntity("Question 1");
+        QuestionEntity question2 = new QuestionEntity("Question 2");
+        question1.archive(LocalDateTime.now());
+        question2.archive(LocalDateTime.now());
+
+        repository.saveAll(List.of(
+                question1,
+                question2
+        ));
+        repository.flush();
+
+        assertThat(repository.countByArchivedAtIsNull()).isEqualTo(0);
+    }
+
 }

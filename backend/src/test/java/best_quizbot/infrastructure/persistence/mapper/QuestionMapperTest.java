@@ -1,5 +1,6 @@
 package best_quizbot.infrastructure.persistence.mapper;
 
+import best_quizbot.application.port.AdminQuestionView;
 import best_quizbot.domain.Question;
 import best_quizbot.infrastructure.persistence.entity.QuestionAnswersEntity;
 import best_quizbot.infrastructure.persistence.entity.QuestionEntity;
@@ -222,5 +223,32 @@ class QuestionMapperTest {
         assertEquals("new-b", questionEntity.getAnswers().get(1).getText());
         assertTrue(questionEntity.getAnswers().get(0).isCorrect());
         assertFalse(questionEntity.getAnswers().get(1).isCorrect());
+    }
+
+
+    @DisplayName("toAdminQuestionView объединяет вопрос и ArchivedAt")
+    @Test
+    void toAdminQuestionView_mapsQuestionAndArchivedAt(){
+        entityManager.persist(questionEntity);
+        entityManager.flush();
+        AdminQuestionView adminQe =  questionMapper.toAdminQuestionView(questionEntity);
+        assertEquals(questionEntity.getArchivedAt(), adminQe.archivedAt());
+        assertEquals(questionMapper.toDomain(questionEntity), adminQe.question());
+    }
+
+    @DisplayName("toAdminQuestionView активный вопрос имеет ArchivedAt = Null")
+    @Test
+    void toAdminQuestionView_activeQuestion_hasNullArchivedAt(){
+        entityManager.persist(questionEntity);
+        entityManager.flush();
+        questionEntity.restore();
+        AdminQuestionView adminQe =  questionMapper.toAdminQuestionView(questionEntity);
+        assertNull(adminQe.archivedAt());
+    }
+
+    @DisplayName("toAdminQuestionView при передаче null возвращает null")
+    @Test
+    void toAdminQuestionView_withNull_returnsNull(){
+        assertNull(questionMapper.toAdminQuestionView(null));
     }
 }

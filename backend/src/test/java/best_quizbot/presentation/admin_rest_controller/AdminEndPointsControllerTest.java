@@ -2,13 +2,14 @@ package best_quizbot.presentation.admin_rest_controller;
 
 import best_quizbot.application.admin.AdminAuthenticationException;
 import best_quizbot.application.admin.AdminService;
-import best_quizbot.application.port.AdminView;
+import best_quizbot.application.port.AdminQuestionView;
+import best_quizbot.application.port.AdminUserView;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.User;
 import best_quizbot.infrastructure.security.SecurityConfig;
 import best_quizbot.presentation.admin_rest_controller.dto.request.*;
-import best_quizbot.presentation.admin_rest_controller.dto.response.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hibernate.grammars.hql.HqlParser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -19,21 +20,26 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.client.ExpectedCount.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -50,6 +56,8 @@ class AdminEndPointsControllerTest {
     @MockitoBean
     private AdminService adminService;
 
+    private final LocalDateTime time = LocalDateTime.now();
+
     private final String TOKEN = "valid-token";
     private final String AUTH_HEADER = "Bearer " + TOKEN;
 
@@ -61,7 +69,7 @@ class AdminEndPointsControllerTest {
     private final int SCORE = 100;
 
 
-    private AdminView createAdminView(boolean isReal) {
+    private AdminUserView createAdminView(boolean isReal) {
         User user;
         if (isReal) {
             user = new User(
@@ -80,7 +88,7 @@ class AdminEndPointsControllerTest {
                     false
                     );
         }
-        return new AdminView(USER_ID, user);
+        return new AdminUserView(USER_ID, user);
     }
 
     private Question createQuestion() {
@@ -169,10 +177,10 @@ class AdminEndPointsControllerTest {
     @DisplayName("Должен вернуть 200 и пользователя, если он существует. Для реальных юзеров")
     @Test
     void getUserByIdShouldReturn200WhenUserExistsReal() throws Exception {
-        AdminView adminView = createAdminView(true);
+        AdminUserView adminUserView = createAdminView(true);
 
         when(adminService.getUserById(TOKEN, USER_ID))
-                .thenReturn(Optional.of(adminView));
+                .thenReturn(Optional.of(adminUserView));
 
         mockMvc.perform(get("/admin/users/{id}", USER_ID)
                         .header("Authorization", AUTH_HEADER))
@@ -184,10 +192,10 @@ class AdminEndPointsControllerTest {
     @DisplayName("Должен вернуть 200 и пользователя, если он существует. Для фейковых юзеров")
     @Test
     void getUserByIdShouldReturn200WhenUserExistsFake() throws Exception {
-        AdminView adminView = createAdminView(false);
+        AdminUserView adminUserView = createAdminView(false);
 
         when(adminService.getUserById(TOKEN, USER_ID))
-                .thenReturn(Optional.of(adminView));
+                .thenReturn(Optional.of(adminUserView));
 
         mockMvc.perform(get("/admin/users/{id}", USER_ID)
                         .header("Authorization", AUTH_HEADER))
@@ -251,9 +259,9 @@ class AdminEndPointsControllerTest {
     @DisplayName("Должен вернуть 200 и список пользователей")
     @Test
     void getAllUsersShouldReturn200WhenUsersExist() throws Exception{
-        List<AdminView> users = List.of(
+        List<AdminUserView> users = List.of(
                 createAdminView(false),
-                new AdminView(2L, new User(987654321L, "user2", "Test2", 50, true))
+                new AdminUserView(2L, new User(987654321L, "user2", "Test2", 50, true))
         );
 
         when(adminService.getAllUsers(TOKEN)).thenReturn(users);
@@ -325,13 +333,13 @@ class AdminEndPointsControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
 
-        ArgumentCaptor<AdminView> captor =
-                ArgumentCaptor.forClass(AdminView.class);
+        ArgumentCaptor<AdminUserView> captor =
+                ArgumentCaptor.forClass(AdminUserView.class);
 
         verify(adminService).getUserById(TOKEN, USER_ID);
         verify(adminService).updateUser(eq(TOKEN), captor.capture());
 
-        AdminView updatedView = captor.getValue();
+        AdminUserView updatedView = captor.getValue();
 
         assertEquals(USER_ID, updatedView.id());
         assertEquals(TELEGRAM_ID, updatedView.user().telegramId);
@@ -412,7 +420,7 @@ class AdminEndPointsControllerTest {
 
         doThrow(new AdminAuthenticationException("Invalid token"))
                 .when(adminService)
-                .updateUser(eq(TOKEN), any(AdminView.class));
+                .updateUser(eq(TOKEN), any(AdminUserView.class));
 
         mockMvc.perform(put("/admin/users/{id}", USER_ID)
                         .header("Authorization", AUTH_HEADER)
@@ -421,7 +429,7 @@ class AdminEndPointsControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verify(adminService).getUserById(TOKEN, USER_ID);
-        verify(adminService).updateUser(eq(TOKEN), any(AdminView.class));
+        verify(adminService).updateUser(eq(TOKEN), any(AdminUserView.class));
     }
 
 
@@ -730,7 +738,7 @@ class AdminEndPointsControllerTest {
                         .header("Authorization", AUTH_HEADER))
                 .andExpect(status().isOk());
 
-        verify(adminService).deleteQuestion(TOKEN, QUESTION_ID);
+        verify(adminService).archiveQuestion(TOKEN, QUESTION_ID);
     }
 
 
@@ -738,39 +746,39 @@ class AdminEndPointsControllerTest {
     @Test
     void deleteQuestion_shouldReturn400_whenQuestionNotFound() throws Exception {
         doThrow(new IllegalArgumentException("Question not found"))
-                .when(adminService).deleteQuestion(TOKEN, QUESTION_ID);
+                .when(adminService).archiveQuestion(TOKEN, QUESTION_ID);
 
         mockMvc.perform(delete("/admin/questions/{id}", QUESTION_ID)
                         .header("Authorization", AUTH_HEADER))
                 .andExpect(status().isBadRequest());
 
-        verify(adminService).deleteQuestion(TOKEN, QUESTION_ID);
+        verify(adminService).archiveQuestion(TOKEN, QUESTION_ID);
     }
 
     @DisplayName("Должен вернуть 400 при IllegalStateException")
     @Test
     void deleteQuestionShouldReturn400WhenIllegalStateException()throws Exception{
         doThrow(new IllegalStateException("Cannot delete question"))
-                .when(adminService).deleteQuestion(TOKEN, QUESTION_ID);
+                .when(adminService).archiveQuestion(TOKEN, QUESTION_ID);
 
         mockMvc.perform(delete("/admin/questions/{id}", QUESTION_ID)
                         .header("Authorization", AUTH_HEADER))
                 .andExpect(status().isBadRequest());
 
-        verify(adminService).deleteQuestion(TOKEN, QUESTION_ID);
+        verify(adminService).archiveQuestion(TOKEN, QUESTION_ID);
     }
 
     @DisplayName("Должен вернуть 401 при AdminAuthenticationException")
     @Test
     void deleteQuestionShouldReturn401WhenAuthenticationException()throws Exception{
         doThrow(new AdminAuthenticationException("Unauthorized"))
-                .when(adminService).deleteQuestion(TOKEN, QUESTION_ID);
+                .when(adminService).archiveQuestion(TOKEN, QUESTION_ID);
 
         mockMvc.perform(delete("/admin/questions/{id}", QUESTION_ID)
                         .header("Authorization", AUTH_HEADER))
                 .andExpect(status().isUnauthorized());
 
-        verify(adminService).deleteQuestion(TOKEN, QUESTION_ID);
+        verify(adminService).archiveQuestion(TOKEN, QUESTION_ID);
     }
 
 
@@ -781,7 +789,7 @@ class AdminEndPointsControllerTest {
         Question question = createQuestion();
 
         when(adminService.getQuestion(TOKEN, QUESTION_ID))
-                .thenReturn(question);
+                .thenReturn(new AdminQuestionView(question, time));
 
         mockMvc.perform(get("/admin/questions/{id}", QUESTION_ID)
                         .header("Authorization", AUTH_HEADER))
@@ -834,9 +842,9 @@ class AdminEndPointsControllerTest {
     @DisplayName("Должен вернуть 200 и список вопросов")
     @Test
     void getAllQuestionsShouldReturn200WhenQuestionsExist()throws Exception{
-        List<Question> questions = List.of(
-                new Question(1, "Question 1", List.of("A", "B"), Set.of(0)),
-                new Question(2, "Question 2", List.of("C", "D"), Set.of(1))
+        List<AdminQuestionView> questions = List.of(
+                new AdminQuestionView (new Question(1, "Question 1", List.of("A", "B"), Set.of(0)), time),
+                new AdminQuestionView (new Question(2, "Question 2", List.of("C", "D"), Set.of(1)), time)
         );
 
         when(adminService.getAllQuestions(TOKEN)).thenReturn(questions);
@@ -891,4 +899,118 @@ class AdminEndPointsControllerTest {
 
         verify(adminService).getAllQuestions(TOKEN);
     }
+
+
+    @DisplayName("restoreQuestion должен вернуть 200 при существующем вопросе")
+    @Test
+    void restoreQuestionShouldReturn200WhenQuestionExists()throws Exception{
+        mockMvc.perform(post("/admin/questions/{id}/restore", QUESTION_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isOk())
+                .andExpect(content().string(""));
+
+        verify(adminService).restoreQuestion(TOKEN, QUESTION_ID);
+    }
+
+
+    @DisplayName("Должен вернуть 400 при несуществующем вопросе")
+    @Test
+    void restoreQuestionShouldReturn400WhenQuestionNotFound()throws Exception{
+        doThrow(new IllegalArgumentException("Invalid token"))
+                .when(adminService).restoreQuestion(TOKEN, QUESTION_ID);
+
+        mockMvc.perform(post("/admin/questions/{id}/restore", QUESTION_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isBadRequest());
+
+        verify(adminService).restoreQuestion(TOKEN, QUESTION_ID);
+    }
+
+
+    @DisplayName("Должен вернуть 401 при AuthenticationException")
+    @Test
+    void restoreQuestionShouldReturn401WhenAuthenticationException()throws Exception{
+        doThrow(new AdminAuthenticationException("Unauthorized"))
+                .when(adminService).restoreQuestion(TOKEN, QUESTION_ID);
+
+        mockMvc.perform(post("/admin/questions/{id}/restore", QUESTION_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isUnauthorized());
+
+        verify(adminService).restoreQuestion(TOKEN, QUESTION_ID);
+    }
+
+
+    @DisplayName("Должен вернуть 400 при IllegalStateException")
+    @Test
+    void restoreQuestionShouldReturn400WhenIllegalStateException()throws Exception{
+        doThrow(new IllegalStateException("Invalid token"))
+                .when(adminService).restoreQuestion(TOKEN, QUESTION_ID);
+
+        mockMvc.perform(post("/admin/questions/{id}/restore", QUESTION_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isBadRequest());
+
+        verify(adminService).restoreQuestion(TOKEN, QUESTION_ID);
+    }
+
+
+    @DisplayName("Должен вернуть archivedAt = null для активного вопроса")
+    @Test
+    void getQuestionShouldReturnNullArchivedAtForActiveQuestion()throws Exception{
+        Question question = createQuestion();
+
+        /// Активный вопрос - это archivedAt == null, а не LocalDateTime.from(null)
+        when(adminService.getQuestion(TOKEN, QUESTION_ID))
+                .thenReturn(new AdminQuestionView(question, null));
+
+        mockMvc.perform(get("/admin/questions/{id}", QUESTION_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(jsonPath("$.id").value(QUESTION_ID))
+                .andExpect(jsonPath("$.archivedAt").value(nullValue()))
+                .andExpect(status().isOk());
+
+        verify(adminService).getQuestion(TOKEN, QUESTION_ID);
+    }
+
+    @DisplayName("Должен вернуть время архивации в archivedAt для архивного вопроса")
+    @Test
+    void getQuestionShouldReturnArchivedAtInResponse()throws Exception{
+        Question question = createQuestion();
+
+        when(adminService.getQuestion(TOKEN, QUESTION_ID))
+                .thenReturn(new AdminQuestionView(question, time));
+
+        mockMvc.perform(get("/admin/questions/{id}", QUESTION_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(jsonPath("$.id").value(QUESTION_ID))
+                /// Контроллер отдаёт archivedAt строкой, поэтому сравнивать надо с time.toString()
+                .andExpect(jsonPath("$.archivedAt").value(time.toString()))
+                .andExpect(status().isOk());
+
+        verify(adminService).getQuestion(TOKEN, QUESTION_ID);
+    }
+
+
+    @DisplayName("Должен вернуть 200 при наличии архивированных вопросов")
+    @Test
+    void getAllQuestionsShouldIncludeArchivedQuestions()throws Exception{
+        Question question = createQuestion();
+
+        /// Список отдаёт и архивные, и активные - админ должен видеть оба вида
+        when(adminService.getAllQuestions(TOKEN)).thenReturn(List.of(
+                new AdminQuestionView(question, time),
+                new AdminQuestionView(question, null)
+        ));
+
+        mockMvc.perform(get("/admin/questions")
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].archivedAt").value(time.toString()))
+                .andExpect(jsonPath("$[1].archivedAt").value(nullValue()));
+
+        verify(adminService).getAllQuestions(TOKEN);
+    }
+
 }

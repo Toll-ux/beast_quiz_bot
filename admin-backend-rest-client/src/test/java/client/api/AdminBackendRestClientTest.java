@@ -1,5 +1,6 @@
 package client.api;
 
+import client.api.dto.response.QuestionResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -649,7 +650,7 @@ class AdminBackendRestClientTest {
         authenticate();
         server.enqueue(emptyResponse());
 
-        client.deleteQuestion(10L);
+        client.archiveQuestion(10L);
 
         RecordedRequest request =
                 takeRequest("DELETE", "/admin/questions/10");
@@ -723,7 +724,7 @@ class AdminBackendRestClientTest {
 
         assertThrows(
                 IllegalStateException.class,
-                () -> client.deleteQuestion(1L)
+                () -> client.archiveQuestion(1L)
         );
 
         // No HTTP requests should have been sent.
@@ -778,5 +779,96 @@ class AdminBackendRestClientTest {
                 takeRequest("POST", "/admin/questions");
 
         assertAuthorization(request);
+    }
+
+
+    @DisplayName("Команда restore отправляет запрос по пути восстановления ")
+    @Test
+    void restoreQuestionSendsPostToRestorePath() throws Exception{
+
+        authenticate();
+        server.enqueue(emptyResponse());
+
+        client.restoreQuestion(10L);
+
+        RecordedRequest request =
+                takeRequest("POST", "/admin/questions/10/restore");
+
+        assertAuthorization(request);
+
+        assertEquals(0, request.getBodySize());
+    }
+
+    @DisplayName("restoreQuestion вызывает исключение, если бэкенд возвращает ошибку")
+    @Test
+    void restoreQuestionThrowsWhenBackendReturnsError () throws Exception{
+
+        authenticate();
+
+        server.enqueue(
+                new MockResponse().setResponseCode(400)
+        );
+
+        assertThrows(
+                HttpClientErrorException.BadRequest.class,
+                () -> client.restoreQuestion(999L)
+        );
+
+        RecordedRequest request =
+                takeRequest("POST", "/admin/questions/999/restore");
+
+        assertAuthorization(request);
+    }
+
+    @DisplayName("restoreQuestion вызывает исключение, если пользователь не авторизован")
+    @Test
+    void restoreQuestionThrowsWhenNotAuthenticated() throws Exception{
+        assertThrows(IllegalStateException.class,
+                () -> client.restoreQuestion(1L)
+        );
+    }
+
+    @DisplayName("readQuestion десериализует ArchivedAt")
+    @Test
+    void readQuestionDeserializesArchivedAt() throws Exception{
+
+        authenticate();
+        server.enqueue(jsonResponse("""
+                {
+                  "id": 10,
+                  "text": "What is Java?",
+                  "answers": ["Java", "Coffee"],
+                  "correctAnswerIndexes": [0],
+                  "archivedAt": "2026-12-16T13:09:30.492795"
+                }
+                """));
+
+        QuestionResponse response = client.readQuestion(10L);
+
+        assertEquals("2026-12-16T13:09:30.492795", response.archivedAt());
+
+        takeRequest("GET", "/admin/questions/10");
+    }
+
+    @DisplayName("readQuestion оставляет ArchivedAt пустым для активного вопроса")
+    @Test
+    void readQuestionActiveQuestionHasNullArchivedAt() throws Exception{
+
+        authenticate();
+        server.enqueue(jsonResponse("""
+                {
+                  "id": 10,
+                  "text": "What is Java?",
+                  "answers": ["Java", "Coffee"],
+                  "correctAnswerIndexes": [0],
+                  "archivedAt": null
+                }
+                """));
+
+        QuestionResponse response = client.readQuestion(10L);
+
+        assertNull(response.archivedAt());
+
+        takeRequest("GET", "/admin/questions/10");
     }
 }
