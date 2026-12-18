@@ -320,7 +320,6 @@ class AdminEndPointsControllerTest {
                 "updated_user",
                 "Updated",
                 200,
-                true,
                 true
         );
 
@@ -353,7 +352,7 @@ class AdminEndPointsControllerTest {
     @Test
     void updateUserShouldReturn404WhenUserDoesNotExist()throws Exception{
         UpdateUserRequest request = new UpdateUserRequest(
-                USER_NAME, NICKNAME, SCORE, false, false
+                USER_NAME, NICKNAME, SCORE, false
         );
 
         when(adminService.getUserById(TOKEN, USER_ID))
@@ -373,7 +372,7 @@ class AdminEndPointsControllerTest {
     @Test
     void updateUserShouldReturn400WhenIllegalArgumentException() throws Exception {
         UpdateUserRequest request = new UpdateUserRequest(
-                USER_NAME, NICKNAME, SCORE, false, false
+                USER_NAME, NICKNAME, SCORE, false
         );
 
         when(adminService.getUserById(TOKEN, USER_ID))
@@ -392,7 +391,7 @@ class AdminEndPointsControllerTest {
     @Test
     void updateUserShouldReturn400WhenIllegalStateException()throws Exception{
         UpdateUserRequest request = new UpdateUserRequest(
-                USER_NAME, NICKNAME, SCORE, false, false
+                USER_NAME, NICKNAME, SCORE, false
         );
 
         when(adminService.getUserById(TOKEN, USER_ID))
@@ -412,7 +411,7 @@ class AdminEndPointsControllerTest {
     @Test
     void updateUserShouldReturn401WhenAuthenticationException() throws Exception {
         UpdateUserRequest request = new UpdateUserRequest(
-                USER_NAME, NICKNAME, SCORE, false, false
+                USER_NAME, NICKNAME, SCORE, false
         );
 
         when(adminService.getUserById(TOKEN, USER_ID))

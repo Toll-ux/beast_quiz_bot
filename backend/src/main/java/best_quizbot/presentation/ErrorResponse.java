@@ -1,4 +1,4 @@
-package best_quizbot.presentation.user_rest_controller.dto.response;
+package best_quizbot.presentation;
 
 public record ErrorResponse(
         String code,

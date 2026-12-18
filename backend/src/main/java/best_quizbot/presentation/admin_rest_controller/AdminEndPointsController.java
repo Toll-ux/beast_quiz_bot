@@ -1,7 +1,6 @@
 package best_quizbot.presentation.admin_rest_controller;
 
 import best_quizbot.application.admin.AdminAuthService;
-import best_quizbot.application.admin.AdminAuthenticationException;
 import best_quizbot.application.admin.AdminService;
 import best_quizbot.application.port.AdminQuestionRepository;
 import best_quizbot.application.port.AdminQuestionView;
@@ -12,7 +11,6 @@ import best_quizbot.domain.User;
 import best_quizbot.presentation.admin_rest_controller.dto.request.CreateFakeUserRequest;
 import best_quizbot.presentation.admin_rest_controller.dto.request.QuestionRequest;
 import best_quizbot.presentation.admin_rest_controller.dto.request.UpdateUserRequest;
-import best_quizbot.presentation.admin_rest_controller.dto.response.ErrorResponse;
 import best_quizbot.presentation.admin_rest_controller.dto.response.QuestionResponse;
 import best_quizbot.presentation.admin_rest_controller.dto.response.UserResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,17 +55,11 @@ public class AdminEndPointsController {
     public ResponseEntity<?> createFakeUser(
             @RequestHeader("Authorization") String authorization,
             @RequestBody CreateFakeUserRequest request) {
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            User user = new User(null, "", "", request.Score(), false);
-            user.setNickname(request.nickname());
-            user.setUsername(request.username());
-            adminService.saveFakeUser(token, user);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        User user = new User(null, "", "", request.Score(), false);
+        user.setNickname(request.nickname());
+        user.setUsername(request.username());
+        adminService.saveFakeUser(token, user);
         return ResponseEntity.ok().build();
     }
     /** /admin/users/{id} - GET запрос.
@@ -79,15 +71,8 @@ public class AdminEndPointsController {
     public ResponseEntity<?> getUserById(
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id) {
-        Optional<AdminUserView> user;
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            user = adminService.getUserById(token, id);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        Optional<AdminUserView> user = adminService.getUserById(token, id);
         return user.<ResponseEntity<?>>map(u -> ResponseEntity.ok(toResponse(u)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -95,15 +80,8 @@ public class AdminEndPointsController {
     /** /admin/users - GET запрос. Список всех юзеров (реальных и фейковых) вместе с их db-id.*/
     @GetMapping("/users")
     public ResponseEntity<?> getAllUsers(@RequestHeader("Authorization") String authorization) {
-        List<AdminUserView> users;
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            users = adminService.getAllUsers(token);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        List<AdminUserView> users = adminService.getAllUsers(token);
         return ResponseEntity.ok(users.stream().map(this::toResponse).toList());
     }
 
@@ -122,24 +100,19 @@ public class AdminEndPointsController {
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id,
             @RequestBody UpdateUserRequest request) {
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            Optional<AdminUserView> existing = adminService.getUserById(token, id);
-            if (existing.isEmpty()) {
-                return ResponseEntity.notFound().build();
-            }
-            Long telegramId = existing.get().user().telegramId;
-            User user = new User(telegramId, request.username(), request.nickname(),
-                    request.totalScore(), request.isUserReal());
-            if (request.isAdmin()) {
-                user.becomeAdmin();
-            }
-            adminService.updateUser(token, new AdminUserView(id, user));
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
+        String token = AdminAuthHeader.extractToken(authorization);
+        Optional<AdminUserView> existing = adminService.getUserById(token, id);
+        if (existing.isEmpty()) {
+            return ResponseEntity.notFound().build();
         }
+        Long telegramId = existing.get().user().telegramId;
+        boolean isUserReal = existing.get().user().isUserReal();
+        User user = new User(telegramId, request.username(), request.nickname(),
+                request.totalScore(), isUserReal);
+        if (request.isAdmin()) {
+            user.becomeAdmin();
+        }
+        adminService.updateUser(token, new AdminUserView(id, user));
         return ResponseEntity.ok().build();
     }
 
@@ -153,14 +126,8 @@ public class AdminEndPointsController {
     public ResponseEntity<?> deleteUser(
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id) {
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            adminService.deleteUser(token, id);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        adminService.deleteUser(token, id);
         return ResponseEntity.ok().build();
     }
 
@@ -173,17 +140,11 @@ public class AdminEndPointsController {
     public ResponseEntity<?> createQuestion(
             @RequestHeader("Authorization") String authorization,
             @RequestBody QuestionRequest request) {
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            /// id игнорируется персистентностью на создании (БД сама генерирует),
-            /// но Question - неизменяемый record и требует положительный id в конструкторе
-            Question question = new Question(1, request.text(), request.answers(), request.correctAnswerIndexes());
-            adminService.createQuestion(token, question);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        /// id игнорируется персистентностью на создании (БД сама генерирует),
+        /// но Question - неизменяемый record и требует положительный id в конструкторе
+        Question question = new Question(1, request.text(), request.answers(), request.correctAnswerIndexes());
+        adminService.createQuestion(token, question);
         return ResponseEntity.ok().build();
     }
 
@@ -193,15 +154,9 @@ public class AdminEndPointsController {
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") int id,
             @RequestBody QuestionRequest request) {
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            Question question = new Question(id, request.text(), request.answers(), request.correctAnswerIndexes());
-            adminService.updateQuestion(token, question);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        Question question = new Question(id, request.text(), request.answers(), request.correctAnswerIndexes());
+        adminService.updateQuestion(token, question);
         return ResponseEntity.ok().build();
     }
 
@@ -210,14 +165,8 @@ public class AdminEndPointsController {
     public ResponseEntity<?> archiveQuestion(
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id) {
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            adminService.archiveQuestion(token, id);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        adminService.archiveQuestion(token, id);
         return ResponseEntity.ok().build();
     }
 
@@ -232,14 +181,8 @@ public class AdminEndPointsController {
     public ResponseEntity<?> restoreQuestion(
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id){
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            adminService.restoreQuestion(token, id);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        adminService.restoreQuestion(token, id);
         return ResponseEntity.ok().build();
     }
 
@@ -248,30 +191,16 @@ public class AdminEndPointsController {
     public ResponseEntity<?> getQuestion(
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id) {
-        AdminQuestionView question;
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            question = adminService.getQuestion(token, id);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        AdminQuestionView question = adminService.getQuestion(token, id);
         return ResponseEntity.ok(toResponse(question));
     }
 
     /** /admin/questions - GET запрос. Список всех вопросов.*/
     @GetMapping("/questions")
     public ResponseEntity<?> getAllQuestions(@RequestHeader("Authorization") String authorization) {
-        List<AdminQuestionView> questions;
-        try {
-            String token = AdminAuthHeader.extractToken(authorization);
-            questions = adminService.getAllQuestions(token);
-        } catch (AdminAuthenticationException e) {
-            return ResponseEntity.status(401).body(new ErrorResponse(e.getMessage()));
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
-        }
+        String token = AdminAuthHeader.extractToken(authorization);
+        List<AdminQuestionView> questions = adminService.getAllQuestions(token);
         return ResponseEntity.ok(questions.stream().map(this::toResponse).toList());
     }
 
