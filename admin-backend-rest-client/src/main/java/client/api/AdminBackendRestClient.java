@@ -208,8 +208,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
             String username,
             String nickname,
             int totalScore,
-            boolean isAdmin,
-            boolean isUserReal
+            boolean isAdmin
     ) throws HttpClientErrorException, IllegalStateException {
 
         UpdateUserRequest request =
@@ -217,8 +216,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
                         username,
                         nickname,
                         totalScore,
-                        isAdmin,
-                        isUserReal
+                        isAdmin
                 );
 
         authorized(restClient.put()

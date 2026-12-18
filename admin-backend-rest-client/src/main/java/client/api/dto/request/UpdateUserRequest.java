@@ -5,6 +5,5 @@ public record UpdateUserRequest(
         String username,
         String nickname,
         int totalScore,
-        boolean isAdmin,
-        boolean isUserReal
+        boolean isAdmin
 ) {}

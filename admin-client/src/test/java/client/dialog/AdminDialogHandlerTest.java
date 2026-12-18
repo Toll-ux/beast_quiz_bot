@@ -324,7 +324,7 @@ class AdminDialogHandlerTest {
     void handleUpdateUser_validArguments_updatesUser() {
         AdminDialogResponse response =
                 adminDialogHandler.handleMessage(
-                        "update-user|10|username|nickname|100|true|false"
+                        "update-user|10|username|nickname|100|true"
                 );
 
         assertEquals("User successfully updated.", response.message());
@@ -334,8 +334,7 @@ class AdminDialogHandlerTest {
                 "username",
                 "nickname",
                 100,
-                true,
-                false
+                true
         );
     }
 

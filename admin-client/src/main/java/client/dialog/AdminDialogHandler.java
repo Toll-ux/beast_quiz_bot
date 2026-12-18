@@ -374,24 +374,23 @@ public class AdminDialogHandler {
      * Обновляет информацию о существующем юзере через backend.
      *
      * Извлекает из команды ид пользователя, имя, никнейм,
-     * количество баллов, признак админа и признак реального юзера.
+     * количество баллов и признак админа.
      *
      * @param parts массив частей команды:
-     *              команда, userId, username, nickname, score, isAdmin, isReal
+     *              команда, userId, username, nickname, score, isAdmin
      * @return ответ с подтверждением обновления пользователя
      * @throws IllegalArgumentException если количество аргументов некорректно
      *                                   или числовое значение не удалось преобразовать
      */
     private AdminDialogResponse updateUser(String[] parts) {
-        requireArguments(parts, 7);
+        requireArguments(parts, 6);
 
         adminBackendClient.updateUser(
                 Long.parseLong(parts[1]),
                 parts[2],
                 parts[3],
                 Integer.parseInt(parts[4]),
-                Boolean.parseBoolean(parts[5]),
-                Boolean.parseBoolean(parts[6])
+                Boolean.parseBoolean(parts[5])
         );
 
         return new AdminDialogResponse(
@@ -803,7 +802,7 @@ public class AdminDialogHandler {
                 users
                 user|userId
                 create-user|username|nickname|score
-                update-user|userId|username|nickname|score|isAdmin|isReal
+                update-user|userId|username|nickname|score|isAdmin
                 delete-user|userId
 
                 Questions:

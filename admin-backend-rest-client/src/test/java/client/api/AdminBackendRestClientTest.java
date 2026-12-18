@@ -427,8 +427,7 @@ class AdminBackendRestClientTest {
                 "updated_user",
                 "Updated Nickname",
                 250,
-                true,
-                false
+                true
         );
 
         RecordedRequest request =
@@ -459,7 +458,6 @@ class AdminBackendRestClientTest {
         );
 
         assertTrue(body.get("isAdmin").asBoolean());
-        assertFalse(body.get("isUserReal").asBoolean());
     }
 
     @Test
@@ -684,7 +682,7 @@ class AdminBackendRestClientTest {
         assertThrows(
                 IllegalStateException.class,
                 () -> client.updateUser(
-                        1L, "user", "Nick", 10, false, true
+                        1L, "user", "Nick", 10, false
                 )
         );
 
