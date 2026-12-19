@@ -1,7 +1,7 @@
 
 package best_quizbot.infrastructure.persistence.repository;
 
-import best_quizbot.application.LeaderboardEntry;
+import best_quizbot.application.user.dto.LeaderboardEntry;
 import best_quizbot.application.port.UserRepository;
 import best_quizbot.domain.User;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
@@ -31,7 +31,8 @@ public class JpaUserRepository implements UserRepository {
 
     /**
      * Возвращает пользователя по его Telegram ID.
-     * Optional.empty(), если пользователя с таким Telegram ID нет в базе данных.
+     * Optional.empty(), если пользователя с таким Telegram ID нет в базе данных,
+     * либо если найденный пользователь архивирован (см. {@link UserMapper#toActiveDomain}).
      * @throws IllegalArgumentException если telegramId <=0;
      *                                  если не удалось преобразовать найденную сущность
      *                                  в доменный объект
@@ -46,13 +47,27 @@ public class JpaUserRepository implements UserRepository {
         }
 
         return springDataRepo.findByTelegramId(telegramId)
-                .map(userMapper::toDomain);
+                .flatMap(userMapper::toActiveDomain);
     }
 
     /**
      * Добавляет нового пользователя в БД.
      *
-     * @throws IllegalStateException если пользователь уже существует
+     * Если по этому telegramId уже есть активная (неархивная) запись - бросает
+     * исключение, как и раньше. Но если запись есть и она архивная, значит
+     * пользователь "появился снова" после архивации: его старые данные удаляются,
+     * и сохраняются новые.
+     *
+     * Delete старой записи вызывается в коде раньше save новой, но у UserEntity
+     * GenerationType.IDENTITY, поэтому Hibernate выполняет INSERT сразу при
+     * persist (чтобы получить сгенерированный id), а DELETE остаётся в очереди
+     * действий до flush/commit - то есть физически в БД INSERT новой строки
+     * происходит раньше DELETE архивной. Это не нарушает uq_users_telegram_id_active
+     * в schema.sql, потому что индекс частичный (действует только для
+     * archived_at IS NULL), а у архивной строки archived_at уже проставлен.
+     *
+     * @throws IllegalStateException если активный (неархивный) пользователь с этим
+     *                                telegramId уже существует
      * @throws IllegalArgumentException если user == null;
      *                                  если не удалось преобразовать пользователя в сущность
      */
@@ -63,9 +78,14 @@ public class JpaUserRepository implements UserRepository {
             throw new IllegalArgumentException("User cannot be null");
         }
 
-        if (springDataRepo.existsByTelegramId(user.telegramId)) {
-            throw new IllegalStateException(
-                    "User with this id already exists");
+        Optional<UserEntity> existing = springDataRepo.findByTelegramId(user.telegramId);
+
+        if (existing.isPresent()) {
+            if (!existing.get().isArchived()) {
+                throw new IllegalStateException(
+                        "User with this id already exists");
+            }
+            springDataRepo.delete(existing.get());
         }
 
         UserEntity entity = userMapper.toEntity(user);

@@ -1,6 +1,6 @@
 package best_quizbot.application.port;
 
-import best_quizbot.application.LeaderboardEntry;
+import best_quizbot.application.user.dto.LeaderboardEntry;
 import best_quizbot.domain.User;
 
 import java.util.List;
@@ -12,10 +12,15 @@ import java.util.Optional;
  */
 public interface UserRepository
 {
-    /**Возвращает Юзера из БД по его тгИД*/
+    /**Возвращает Юзера из БД по его тгИД. Архивный пользователь считается отсутствующим
+     * (Optional.empty()) - для квиза он как будто не существует, пока не "появится снова"
+     * через {@link #saveUserInfo}.*/
     Optional<User> findUserByTelegramId(long telegramId);
 
-    /**Предполагает, что юзера нет в БД, и сохраняет его данные в БД*/
+    /**Предполагает, что активного (неархивного) юзера с этим telegramId нет в БД,
+     * и сохраняет его данные в БД. Если по этому telegramId есть архивная запись
+     * (пользователь "появился снова" после архивации), её данные удаляются,
+     * а новые записываются взамен.*/
     void saveUserInfo(User user);
 
     /**Предполагает, что юзер уже есть в БД, новые данные юзера заменяют старые*/

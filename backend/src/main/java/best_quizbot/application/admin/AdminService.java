@@ -125,16 +125,27 @@ public class AdminService {
 
     /**
      * @param token токен сессии вызывающего админа
-     * @param id db-id юзера, которого нужно удалить, а не telegramId
+     * @param id db-id юзера, которого нужно архивировать, а не telegramId
      * @throws AdminAuthenticationException если token невалиден или просрочен
      * @throws IllegalArgumentException если юзера с таким id в БД нет
      */
-    public void deleteUser(String token, long id)
+    public void archiveUser(String token, long id)
             throws AdminAuthenticationException, IllegalArgumentException {
         adminAuth.authenticate(token);
-        adminUserRepository.deleteUserById(id);
+        adminUserRepository.archiveUserById(id);
     }
 
+    /**
+     * @param token токен сессии вызывающего админа
+     * @param id db-id юзера, которого нужно восстановить из архива, а не telegramId
+     * @throws AdminAuthenticationException если token невалиден или просрочен
+     * @throws IllegalArgumentException если юзера с таким id в БД нет
+     */
+    public void restoreUser(String token, long id)
+            throws AdminAuthenticationException, IllegalArgumentException {
+        adminAuth.authenticate(token);
+        adminUserRepository.restoreUserById(id);
+    }
 
     /**CRUD operations for questions*/
 

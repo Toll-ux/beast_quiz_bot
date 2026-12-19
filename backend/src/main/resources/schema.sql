@@ -6,18 +6,27 @@
 
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    telegram_id integer UNIQUE,
+    telegram_id integer,
     username text,
     nickname text,
     role text NOT NULL DEFAULT 'NORMAL_PLAYER',
     total_score integer NOT NULL DEFAULT 0,
     is_user_real integer NOT NULL DEFAULT 1,
+    archived_at TEXT DEFAULT NULL,
     CONSTRAINT users_role_allowed CHECK (role IN ('ADMIN', 'NORMAL_PLAYER')),
     CONSTRAINT users_total_score_nonnegative CHECK (total_score >= 0),
     CONSTRAINT users_is_real_boolean CHECK (is_user_real IN (0, 1)),
     CONSTRAINT users_real_telegram_id_consistency CHECK
       (((is_user_real = 1 AND telegram_id IS NOT NULL AND telegram_id > 0) OR (is_user_real = 0 AND telegram_id IS NULL)))
 )@@
+
+-- Уникальность telegram_id действует только среди активных (неархивных) строк:
+-- архивный юзер не блокирует переиспользование своего telegram_id, когда он
+-- "появляется снова" - старая архивная строка удаляется, когда создаётся новая
+-- (см. JpaUserRepository.saveUserInfo), и на момент этого INSERT обе строки с
+-- одним telegram_id ещё физически существуют, поэтому обычный UNIQUE на колонке
+-- здесь не подходит.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_telegram_id_active ON users(telegram_id) WHERE archived_at IS NULL@@
 
 -- archived_at: вопрос не удаляется физически, а помечается архивным и перестаёт
 -- попадать в выдачу квиза. Так не рвутся ссылки из quiz_session_questions

@@ -112,12 +112,13 @@ public class AdminEndPointsController {
         if (request.isAdmin()) {
             user.becomeAdmin();
         }
-        adminService.updateUser(token, new AdminUserView(id, user));
+        adminService.updateUser(token, new AdminUserView(id, user, existing.get().archivedAt()));
         return ResponseEntity.ok().build();
     }
 
-    /** /admin/users/{id} - DELETE запрос.
-     * @param id db-id юзера, которого нужно удалить, а не telegramId
+    /** /admin/users/{id} - DELETE запрос. Архивирует юзера вместо физического удаления:
+     * строка остаётся в БД вместе со своей историей, но перестаёт быть активной.
+     * @param id db-id юзера, которого нужно архивировать, а не telegramId
      * @return 400, если юзера с таким id нет (в отличие от GET/PUT, которые для
      *         отсутствующего id возвращают 404 — здесь ошибка приходит как
      *         IllegalArgumentException из репозитория и мапится на 400)
@@ -127,7 +128,22 @@ public class AdminEndPointsController {
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") long id) {
         String token = AdminAuthHeader.extractToken(authorization);
-        adminService.deleteUser(token, id);
+        adminService.archiveUser(token, id);
+        return ResponseEntity.ok().build();
+    }
+
+    /** /admin/users/{id}/restore - POST запрос. Возвращает юзера из архива,
+     * операция обратная DELETE /admin/users/{id}. Для активного юзера ничего не меняет.
+     *
+     * @param id db-id юзера, которого нужно восстановить, а не telegramId
+     * @return 200 при успехе; 401 при невалидном токене; 400, если юзера с таким id нет
+     */
+    @PostMapping("/users/{id}/restore")
+    public ResponseEntity<?> restoreUser(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable("id") long id) {
+        String token = AdminAuthHeader.extractToken(authorization);
+        adminService.restoreUser(token, id);
         return ResponseEntity.ok().build();
     }
 
@@ -216,7 +232,8 @@ public class AdminEndPointsController {
                 user.user().getNickname(),
                 user.user().getTotalScore(),
                 user.user().isUserAdmin(),
-                user.user().isUserReal()
+                user.user().isUserReal(),
+                user.archivedAt() == null ? null : user.archivedAt().toString()
         );
     }
 

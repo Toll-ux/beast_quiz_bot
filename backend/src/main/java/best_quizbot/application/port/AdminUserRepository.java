@@ -30,8 +30,20 @@ public interface AdminUserRepository {
     void updateUser(AdminUserView user) throws IllegalArgumentException;
 
     /**
-     * @param userId db-id юзера, которого нужно удалить
+     * Архивирует юзера вместо физического удаления: строка остаётся в БД вместе
+     * со своей историей, но перестаёт быть активной (см. {@link AdminUserView#archivedAt()}).
+     *
+     * @param userId db-id юзера, которого нужно архивировать
      * @throws IllegalArgumentException если юзера с таким id в БД нет
      */
-    void deleteUserById(long userId) throws IllegalArgumentException;
+    void archiveUserById(long userId) throws IllegalArgumentException;
+
+
+    /**
+     * Восстанавливает пользователя из архива по его db-id.
+     *
+     * @param userId db-id пользователя, которого нужно восстановить
+     * @throws IllegalArgumentException если пользователя с таким id в БД нет
+     */
+    void restoreUserById(long userId) throws IllegalArgumentException;
 }

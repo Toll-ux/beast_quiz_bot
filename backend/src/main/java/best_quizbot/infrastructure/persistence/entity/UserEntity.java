@@ -1,9 +1,11 @@
 package best_quizbot.infrastructure.persistence.entity;
 
 import best_quizbot.domain.UserPermissions;
+import best_quizbot.infrastructure.persistence.converter.LocalDateTimeStringConverter;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +26,9 @@ public class UserEntity {
     @Column(name = "id", nullable = false, columnDefinition = "integer")
     private Long id;
 
-    @Column(name = "telegram_id", unique = true, columnDefinition = "integer")
+    /// Уникальность не объявлена здесь - она частичная (только среди archived_at IS NULL)
+    /// и обеспечивается индексом uq_users_telegram_id_active в schema.sql
+    @Column(name = "telegram_id", columnDefinition = "integer")
     private Long telegramId;
 
     @Column(name = "username")
@@ -42,6 +46,10 @@ public class UserEntity {
 
     @Column(name = "is_user_real", nullable = false, columnDefinition = "integer")
     private Boolean isUserReal = true;
+
+    @Column(name = "archived_at")
+    @Convert(converter = LocalDateTimeStringConverter.class)
+    private LocalDateTime archivedAt;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<QuizSessionEntity> sessions = new ArrayList<>();
@@ -161,6 +169,34 @@ public class UserEntity {
      */
     public void setUserReal(boolean userReal){
         isUserReal = userReal;
+    }
+
+    /**
+     * Помечает пользователя архивным: строка остаётся в БД вместе со своей историей
+     * (quiz_sessions и т.д.), но перестаёт быть "активной" - telegram_id освобождается
+     * для переиспользования (см. uq_users_telegram_id_active в schema.sql).
+     * Повторный вызов ничего не меняет.
+     */
+    public void archive(LocalDateTime now) {
+        if (now == null)
+            throw new IllegalArgumentException("Archive time must not be null");
+        if (archivedAt == null)
+            this.archivedAt = now;
+    }
+
+    public boolean isArchived() {
+        return archivedAt != null;
+    }
+
+    public LocalDateTime getArchivedAt() {
+        return archivedAt;
+    }
+
+    /**
+     * Снимает признак архивации. Для неархивного пользователя вызов ничего не меняет.
+     */
+    public void restore() {
+        this.archivedAt = null;
     }
 
     /**Функция делает юзера админом. Без проверок
