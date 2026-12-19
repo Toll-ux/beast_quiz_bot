@@ -24,7 +24,9 @@ public interface AdminBackendClient {
             boolean isAdmin
     );
 
-    void deleteUser(long userId);
+    void archiveUser(long userId);
+
+    void restoreUser(long userId);
 
     /**CRUD operations for questions
      * Admin can't create or update a question without a right answer, implementation of the check in the backend is needed

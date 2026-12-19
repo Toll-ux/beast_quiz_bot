@@ -134,7 +134,9 @@ public class AdminDialogHandler {
 
                 case "update-user" -> updateUser(parts);
 
-                case "delete-user" -> deleteUser(parts);
+                case "archive-user" -> archiveUser(parts);
+
+                case "restore-user" -> restoreUser(parts);
 
                 // Questions
 
@@ -400,25 +402,47 @@ public class AdminDialogHandler {
     }
 
     /**
-     * Удаляет юзероа по его ид через backend.
+     * Архивирует юзера по его ид через backend.
      *
      * Проверяет количество аргументов, преобразует идентификатор
-     * в long и передаёт его backend.
+     * в long и передаёт его backend. Фактический способ архивации -
+     * ответственность бэкенда.
      *
      * @param parts массив частей команды, содержащий команду и идентификатор пользователя
-     * @return ответ с подтверждением удаления пользователя
+     * @return ответ с подтверждением архивации пользователя
      * @throws IllegalArgumentException если количество аргументов некорректно
      *                                   или идентификатор не является числом
      */
-    private AdminDialogResponse deleteUser(String[] parts) {
+    private AdminDialogResponse archiveUser(String[] parts) {
         requireArguments(parts, 2);
 
-        adminBackendClient.deleteUser(
+        adminBackendClient.archiveUser(
                 Long.parseLong(parts[1])
         );
 
         return new AdminDialogResponse(
-                "User successfully deleted.",
+                "User successfully archived.",
+                false
+        );
+    }
+
+    /**
+     * Восстанавливает юзера из архива по его ид через backend.
+     *
+     * @param parts массив частей команды, содержащий команду и идентификатор пользователя
+     * @return ответ с подтверждением восстановления пользователя
+     * @throws IllegalArgumentException если количество аргументов некорректно
+     *                                   или идентификатор не является числом
+     */
+    private AdminDialogResponse restoreUser(String[] parts){
+        requireArguments(parts, 2);
+
+        adminBackendClient.restoreUser(
+                Long.parseLong(parts[1])
+        );
+
+        return new AdminDialogResponse(
+                "User successfully restored.",
                 false
         );
     }
@@ -441,6 +465,7 @@ public class AdminDialogHandler {
                 Total score: %d
                 Admin: %s
                 Real user: %s
+                Status: %s
                 --------------------------
                 """.formatted(
                 user.userId(),
@@ -448,7 +473,10 @@ public class AdminDialogHandler {
                 user.nickname(),
                 user.totalScore(),
                 user.isAdmin(),
-                user.isUserReal()
+                user.isUserReal(),
+                user.archivedAt() == null
+                        ? "Active"
+                        : "Archived at " + user.archivedAt()
         );
     }
 
@@ -803,7 +831,8 @@ public class AdminDialogHandler {
                 user|userId
                 create-user|username|nickname|score
                 update-user|userId|username|nickname|score|isAdmin
-                delete-user|userId
+                archive-user|userId
+                restore-user|userId
 
                 Questions:
                 questions

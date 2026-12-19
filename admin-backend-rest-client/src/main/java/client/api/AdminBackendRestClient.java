@@ -228,14 +228,27 @@ public class AdminBackendRestClient implements AdminBackendClient {
     }
 
     /**
-     * DELETE /admin/users/{userId}
+     * DELETE /admin/users/{userId} - архивирует юзера, не удаляет физически.
      */
     @Override
-    public void deleteUser(long userId)
+    public void archiveUser(long userId)
             throws HttpClientErrorException, IllegalStateException {
 
         authorized(restClient.delete()
                 .uri("/admin/users/{userId}", userId))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * POST /admin/users/{userId}/restore
+     */
+    @Override
+    public void restoreUser(long userId)
+            throws HttpClientErrorException, IllegalStateException {
+
+        authorized(restClient.post()
+                .uri("/admin/users/{userId}/restore", userId))
                 .retrieve()
                 .toBodilessEntity();
     }

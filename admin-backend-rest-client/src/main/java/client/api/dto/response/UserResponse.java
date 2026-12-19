@@ -13,5 +13,6 @@ public record UserResponse(
         String nickname,
         int totalScore,
         boolean isAdmin,
-        boolean isUserReal
+        boolean isUserReal,
+        String archivedAt
 ) {}
