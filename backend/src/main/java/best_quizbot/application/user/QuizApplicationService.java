@@ -1,8 +1,12 @@
-package best_quizbot.application;
+package best_quizbot.application.user;
 
 import best_quizbot.application.port.QuestionRepository;
 import best_quizbot.application.port.QuizRepository;
 import best_quizbot.application.port.UserRepository;
+import best_quizbot.application.user.dto.AnswerQuestionResult;
+import best_quizbot.application.user.dto.FinishQuizResult;
+import best_quizbot.application.user.dto.LeaderboardEntry;
+import best_quizbot.application.user.dto.QuestionView;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

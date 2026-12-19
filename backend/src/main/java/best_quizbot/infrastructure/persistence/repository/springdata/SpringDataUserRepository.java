@@ -15,8 +15,4 @@ public interface SpringDataUserRepository
 
     Optional<UserEntity> findById(long userId);
 
-    /** Проверяет по первичному ключу БД (users.id), а не по telegramId.*/
-    boolean existsById(long id);
-
-    boolean existsByTelegramId(long telegramId);
 }

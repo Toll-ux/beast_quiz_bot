@@ -3,6 +3,11 @@ package best_quizbot.application;
 import best_quizbot.application.port.QuestionRepository;
 import best_quizbot.application.port.QuizRepository;
 import best_quizbot.application.port.UserRepository;
+import best_quizbot.application.user.*;
+import best_quizbot.application.user.dto.AnswerQuestionResult;
+import best_quizbot.application.user.dto.FinishQuizResult;
+import best_quizbot.application.user.dto.LeaderboardEntry;
+import best_quizbot.application.user.dto.QuizSession;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.User;
 

@@ -18,11 +18,16 @@ public interface AdminQuestionRepository {
     void updateQuestion(Question question) throws IllegalArgumentException;
 
     /** @throws IllegalArgumentException если вопрос с таким id не найден */
-    void deleteQuestion(long questionId) throws IllegalArgumentException;
+    void archiveQuestion(long questionId) throws IllegalArgumentException;
+
+    /**
+     * @throws IllegalArgumentException если вопрос с таким id не найден
+     */
+    void restoreQuestion(long questionId) throws IllegalArgumentException;
 
     /** @throws IllegalArgumentException если вопрос с таким id не найден */
-    Question getQuestion(long questionId) throws IllegalArgumentException;
+    AdminQuestionView getQuestion(long questionId) throws IllegalArgumentException;
 
     /** @return список всех вопросов, без фильтрации*/
-    List<Question> getAllQuestions();
+    List<AdminQuestionView> getAllQuestions();
 }

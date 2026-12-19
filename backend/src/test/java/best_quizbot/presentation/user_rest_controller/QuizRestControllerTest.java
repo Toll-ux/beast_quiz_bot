@@ -4,6 +4,7 @@ import best_quizbot.application.FakeQuestionRepo;
 import best_quizbot.application.FakeQuizRepo;
 import best_quizbot.application.FakeUserRepo;
 
+import best_quizbot.presentation.GlobalExceptionHandler;
 import best_quizbot.presentation.user_rest_controller.dto.request.AbortQuizRequest;
 import best_quizbot.presentation.user_rest_controller.dto.request.AnswerQuestionRequest;
 import best_quizbot.presentation.user_rest_controller.dto.request.FinishQuizRequest;
@@ -84,20 +85,17 @@ class QuizRestControllerTest {
 
     }
 
-//    Этот тест скорее всего нужно будет переписать после реализации выброса ошибки
-//    при вводе числа большего, чем есть вопросов в бд
-//
-//    @Test
-//    @DisplayName("POST /api/start with invalid count returns 400 Bad Request")
-//    void startQuizInvalidCount() throws Exception {
-//        StartQuizRequest request = new StartQuizRequest(12345, 0);
-//
-//        mockMvc.perform(post("/api/start")
-//                        .contentType(MediaType.APPLICATION_JSON)
-//                        .content(objectMapper.writeValueAsString(request)))
-//                .andDo(print())
-//                .andExpect(status().isBadRequest());
-//    }
+    @Test
+    @DisplayName("POST /api/start with invalid count returns 400 Bad Request")
+    void startQuizInvalidCount() throws Exception {
+        StartQuizRequest request = new StartQuizRequest(12345, 0);
+
+        mockMvc.perform(post("/api/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isBadRequest());
+    }
 
     @Test
     @DisplayName("POST /api/start with negative telegramId returns 400 Bad Request")

@@ -1,5 +1,7 @@
 package best_quizbot.application;
 
+import best_quizbot.application.user.LeaderBoard;
+import best_quizbot.application.user.dto.LeaderboardEntry;
 import best_quizbot.domain.User;
 
 import org.junit.jupiter.api.DisplayName;

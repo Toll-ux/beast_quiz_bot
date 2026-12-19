@@ -1,7 +1,7 @@
 package best_quizbot.infrastructure.persistence.repository;
 
 import best_quizbot.application.port.AdminUserRepository;
-import best_quizbot.application.port.AdminView;
+import best_quizbot.application.port.AdminUserView;
 import best_quizbot.domain.User;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
 import best_quizbot.infrastructure.persistence.mapper.UserMapper;
@@ -9,6 +9,8 @@ import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataU
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -21,12 +23,15 @@ public class JpaAdminUserRepository implements AdminUserRepository {
 
     private final SpringDataUserRepository springDataRepo;
     private final UserMapper userMapper;
+    private final Clock clock;
 
     public JpaAdminUserRepository(
             SpringDataUserRepository springDataRepo,
-            UserMapper userMapper) {
+            UserMapper userMapper,
+            Clock clock) {
         this.springDataRepo = springDataRepo;
         this.userMapper = userMapper;
+        this.clock = clock;
     }
 
 
@@ -49,7 +54,7 @@ public class JpaAdminUserRepository implements AdminUserRepository {
      * @return Optional.empty(), если юзера с таким id нет
      */
     @Override
-    public Optional<AdminView> getUserById(long id){
+    public Optional<AdminUserView> getUserById(long id){
         Optional<UserEntity>  entity = springDataRepo.findById(id);
         return Optional.ofNullable(userMapper.toAdminView(entity.orElse(null)));
     }
@@ -58,7 +63,7 @@ public class JpaAdminUserRepository implements AdminUserRepository {
      * Возвращает всех юзеров — и реальных, и фейковых — вместе с их db-id.
      */
     @Override
-    public List<AdminView> getAllUsers(){
+    public List<AdminUserView> getAllUsers(){
         return springDataRepo.findAll().stream()
                 .map(userMapper::toAdminView)
                 .collect(Collectors.toList());
@@ -71,7 +76,7 @@ public class JpaAdminUserRepository implements AdminUserRepository {
      * @throws IllegalArgumentException если user == null, либо юзера с таким id в БД нет
      */
     @Override
-    public void updateUser(AdminView user) throws IllegalArgumentException{
+    public void updateUser(AdminUserView user) throws IllegalArgumentException{
         if (user == null)
             throw new IllegalArgumentException("User cannot be null");
         UserEntity userEntity = springDataRepo.findById(user.id())
@@ -81,14 +86,30 @@ public class JpaAdminUserRepository implements AdminUserRepository {
     }
 
     /**
-     * Удаляет юзера по db-id, а не по telegramId.
+     * Архивирует юзера по db-id, а не по telegramId: строка остаётся в БД вместе со своей
+     * историей (quiz_sessions и т.д.), но перестаёт быть активной.
      *
      * @throws IllegalArgumentException если юзера с таким id в БД нет
      */
     @Override
-    public void deleteUserById(long userId) throws IllegalArgumentException{
-        if (!springDataRepo.existsById(userId))
-            throw new IllegalArgumentException("User with id in db " + userId + " not found");
-        springDataRepo.deleteById(userId);
+    public void archiveUserById(long userId) throws IllegalArgumentException{
+        UserEntity entity = springDataRepo.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User with id in db " + userId + " not found"));
+        entity.archive(LocalDateTime.now(clock));
+        springDataRepo.save(entity);
+    }
+
+    /**
+     * Возвращает юзера из архива — операция, обратная {@link #archiveUserById(long)}.
+     * Для активного юзера вызов ничего не меняет.
+     *
+     * @throws IllegalArgumentException если юзера с таким id в БД нет
+     */
+    @Override
+    public void restoreUserById(long userId) throws IllegalArgumentException{
+        UserEntity userEntity = springDataRepo.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User with id in db " + userId + " not found"));
+        userEntity.restore();
+        springDataRepo.save(userEntity);
     }
 }

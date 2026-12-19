@@ -1,6 +1,7 @@
 package best_quizbot.application;
 
 import best_quizbot.application.port.QuestionRepository;
+import best_quizbot.application.user.dto.QuestionView;
 import best_quizbot.domain.Question;
 
 import java.util.ArrayList;

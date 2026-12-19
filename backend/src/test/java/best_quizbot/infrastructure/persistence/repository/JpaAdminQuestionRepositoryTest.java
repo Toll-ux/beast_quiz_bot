@@ -1,4 +1,5 @@
 package best_quizbot.infrastructure.persistence.repository;
+import best_quizbot.application.port.AdminQuestionView;
 import best_quizbot.domain.Question;
 import best_quizbot.infrastructure.persistence.mapper.QuestionMapper;
 import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataQuestionRepository;
@@ -40,9 +41,9 @@ class JpaAdminQuestionRepositoryTest {
     @Test
     void createQuestion_generatesOwnId() {
         repository.createQuestion(question);
-        List<Question> all = repository.getAllQuestions();
+        List<AdminQuestionView> all = repository.getAllQuestions();
         assertEquals(1, all.size());
-        Question saved = all.get(0);
+        Question saved = all.get(0).question();
         assertEquals(question.text(), saved.text());
         assertEquals(question.answers(), saved.answers());
         assertEquals(question.correctAnswerIndexes(), saved.correctAnswerIndexes());
@@ -60,13 +61,13 @@ class JpaAdminQuestionRepositoryTest {
     @Test
     void updateQuestion_updatesTextAndAnswers() {
         repository.createQuestion(question);
-        int id = repository.getAllQuestions().get(0).id();
+        int id = repository.getAllQuestions().get(0).question().id();
         Question updated = new Question(id, "updated text", List.of("a", "b", "c"), Set.of(2));
         repository.updateQuestion(updated);
-        Question reloaded = repository.getQuestion(id);
-        assertEquals("updated text", reloaded.text());
-        assertEquals(List.of("a", "b", "c"), reloaded.answers());
-        assertEquals(Set.of(2), reloaded.correctAnswerIndexes());
+        AdminQuestionView reloaded = repository.getQuestion(id);
+        assertEquals("updated text", reloaded.question().text());
+        assertEquals(List.of("a", "b", "c"), reloaded.question().answers());
+        assertEquals(Set.of(2), reloaded.question().correctAnswerIndexes());
     }
 
     @DisplayName("updateQuestion не позволяет обновить вопрос, если передан null")
@@ -91,37 +92,37 @@ class JpaAdminQuestionRepositoryTest {
     @Test
     void updateQuestion_shrinksAnswerCountReusingPositions() {
         repository.createQuestion(question);
-        int id = repository.getAllQuestions().get(0).id();
+        int id = repository.getAllQuestions().get(0).question().id();
 
         Question updated = new Question(id, "updated", List.of("only"), Set.of(0));
         repository.updateQuestion(updated);
 
-        Question reloaded = repository.getQuestion(id);
-        assertEquals(List.of("only"), reloaded.answers());
-        assertEquals(Set.of(0), reloaded.correctAnswerIndexes());
+        AdminQuestionView reloaded = repository.getQuestion(id);
+        assertEquals(List.of("only"), reloaded.question().answers());
+        assertEquals(Set.of(0), reloaded.question().correctAnswerIndexes());
     }
 
     @DisplayName("updateQuestion можно вызвать несколько раз подряд, не накапливая старые ответы")
     @Test
     void updateQuestion_multipleUpdatesDoNotAccumulateOldAnswers() {
         repository.createQuestion(question);
-        int id = repository.getAllQuestions().get(0).id();
+        int id = repository.getAllQuestions().get(0).question().id();
 
         repository.updateQuestion(new Question(id, "v2", List.of("a", "b"), Set.of(0)));
         repository.updateQuestion(new Question(id, "v3", List.of("c", "d", "e"), Set.of(1)));
 
-        Question reloaded = repository.getQuestion(id);
-        assertEquals("v3", reloaded.text());
-        assertEquals(List.of("c", "d", "e"), reloaded.answers());
-        assertEquals(Set.of(1), reloaded.correctAnswerIndexes());
+        AdminQuestionView reloaded = repository.getQuestion(id);
+        assertEquals("v3", reloaded.question().text());
+        assertEquals(List.of("c", "d", "e"), reloaded.question().answers());
+        assertEquals(Set.of(1), reloaded.question().correctAnswerIndexes());
     }
 
     @DisplayName("deleteQuestion архивирует существующий вопрос")
     @Test
     void deleteQuestion_archivesExistingQuestion() {
         repository.createQuestion(question);
-        long id = repository.getAllQuestions().getFirst().id();
-        repository.deleteQuestion(id);
+        long id = repository.getAllQuestions().getFirst().question().id();
+        repository.archiveQuestion(id);
 
         assertNotNull(springDataRepo.findById(id).orElseThrow().getArchivedAt());
     }
@@ -130,7 +131,7 @@ class JpaAdminQuestionRepositoryTest {
     @Test
     void deleteQuestion_throwsForMissingId() {
         IllegalArgumentException exp = assertThrows(IllegalArgumentException.class,
-                () -> repository.deleteQuestion(999999L));
+                () -> repository.archiveQuestion(999999L));
         assertEquals("Question not found with id: 999999", exp.getMessage());
     }
 
@@ -138,12 +139,12 @@ class JpaAdminQuestionRepositoryTest {
     @Test
     void getQuestion_returnsCreatedQuestion() {
         repository.createQuestion(question);
-        int id = repository.getAllQuestions().get(0).id();
-        Question found = repository.getQuestion(id);
-        assertEquals(id, found.id());
-        assertEquals(question.text(), found.text());
-        assertEquals(question.answers(), found.answers());
-        assertEquals(question.correctAnswerIndexes(), found.correctAnswerIndexes());
+        int id = repository.getAllQuestions().get(0).question().id();
+        AdminQuestionView found = repository.getQuestion(id);
+        assertEquals(id, found.question().id());
+        assertEquals(question.text(), found.question().text());
+        assertEquals(question.answers(), found.question().answers());
+        assertEquals(question.correctAnswerIndexes(), found.question().correctAnswerIndexes());
     }
 
     @DisplayName("getQuestion бросает исключение для несуществующего id")
@@ -165,41 +166,44 @@ class JpaAdminQuestionRepositoryTest {
     void getAllQuestions_returnsAllCreatedQuestions() {
         repository.createQuestion(question);
         repository.createQuestion(new Question(1, "second question", List.of("x", "y"), Set.of(1)));
-        List<Question> all = repository.getAllQuestions();
+        List<AdminQuestionView> all = repository.getAllQuestions();
         assertEquals(2, all.size());
     }
 
-    @DisplayName("getQuestion возвращает null для архивного вопроса")
+    @DisplayName("getQuestion возвращает архивный вопрос с временем архивации")
     @Test
-    void getQuestion_returnsNullForArchivedQuestion() {
+    void getQuestion_returnsArchivedQuestionWithArchivedAt() {
         repository.createQuestion(question);
-        long id = repository.getAllQuestions().getFirst().id();
+        long id = repository.getAllQuestions().getFirst().question().id();
 
-        repository.deleteQuestion(id);
+        repository.archiveQuestion(id);
 
-        Question found = repository.getQuestion(id);
+        AdminQuestionView found = repository.getQuestion(id);
 
-        assertNull(found);
+        /// Архивные от админа не скрываются - иначе их нельзя было бы восстановить
+        assertNotNull(found);
+        assertEquals(id, found.question().id());
+        assertNotNull(found.archivedAt());
     }
 
     @DisplayName("getQuestion возвращает существующий неархивный вопрос")
     @Test
     void getQuestion_returnsActiveQuestion() {
         repository.createQuestion(question);
-        long id = repository.getAllQuestions().getFirst().id();
+        long id = repository.getAllQuestions().getFirst().question().id();
 
-        Question found = repository.getQuestion(id);
+        AdminQuestionView found = repository.getQuestion(id);
 
         assertNotNull(found);
-        assertEquals(id, found.id());
-        assertEquals(question.text(), found.text());
-        assertEquals(question.answers(), found.answers());
-        assertEquals(question.correctAnswerIndexes(), found.correctAnswerIndexes());
+        assertEquals(id, found.question().id());
+        assertEquals(question.text(), found.question().text());
+        assertEquals(question.answers(), found.question().answers());
+        assertEquals(question.correctAnswerIndexes(), found.question().correctAnswerIndexes());
     }
 
-    @DisplayName("getAllQuestions не возвращает архивные вопросы")
+    @DisplayName("getAllQuestions возвращает и архивные, и активные вопросы")
     @Test
-    void getAllQuestions_excludesArchivedQuestions() {
+    void getAllQuestions_includesArchivedQuestions() {
         repository.createQuestion(question);
 
         Question secondQuestion = new Question(
@@ -211,31 +215,58 @@ class JpaAdminQuestionRepositoryTest {
 
         repository.createQuestion(secondQuestion);
 
-        List<Question> beforeArchiving = repository.getAllQuestions();
+        List<AdminQuestionView> beforeArchiving = repository.getAllQuestions();
         assertEquals(2, beforeArchiving.size());
 
-        long archivedId = beforeArchiving.getFirst().id();
+        long archivedId = beforeArchiving.getFirst().question().id();
 
-        repository.deleteQuestion(archivedId);
+        repository.archiveQuestion(archivedId);
 
-        List<Question> afterArchiving = repository.getAllQuestions();
+        List<AdminQuestionView> afterArchiving = repository.getAllQuestions();
 
-        assertEquals(1, afterArchiving.size());
-        assertEquals(secondQuestion.text(), afterArchiving.getFirst().text());
+        /// Список не сокращается: меняется только статус архивации у одного вопроса
+        assertEquals(2, afterArchiving.size());
+        assertEquals(1, afterArchiving.stream().filter(v -> v.archivedAt() != null).count());
+        assertEquals(1, afterArchiving.stream().filter(v -> v.archivedAt() == null).count());
     }
 
-    @DisplayName("getAllQuestions скрывает архивные вопросы, но они остаются в БД")
+    @DisplayName("Архивный вопрос остаётся в БД, а не удаляется физически")
     @Test
     void getAllQuestions_archivedQuestionsRemainInDatabase() {
         repository.createQuestion(question);
+        assertNotNull(repository.getAllQuestions().getFirst());
+        long id = repository.getAllQuestions().getFirst().question().id();
 
-        long id = repository.getAllQuestions().getFirst().id();
+        repository.archiveQuestion(id);
 
-        repository.deleteQuestion(id);
-
-        assertTrue(repository.getAllQuestions().isEmpty());
-
+        /// Строка на месте - поэтому ссылки из quiz_session_questions не рвутся
         assertTrue(springDataRepo.findById(id).isPresent());
         assertNotNull(springDataRepo.findById(id).orElseThrow().getArchivedAt());
+        assertEquals(1, repository.getAllQuestions().size());
+    }
+
+    @DisplayName("restoreQuestion снимает архивацию")
+    @Test
+    void restoreQuestion_clearsArchivedAt() {
+        repository.createQuestion(question);
+        long id = repository.getAllQuestions().getFirst().question().id();
+
+        repository.archiveQuestion(id);
+        assertNotNull(repository.getQuestion(id).archivedAt());
+
+        repository.restoreQuestion(id);
+
+        assertNull(repository.getQuestion(id).archivedAt());
+    }
+
+    @DisplayName("restoreQuestion для неизвестного id бросает IllegalArgumentException")
+    @Test
+    void restoreQuestion_unknownId_throws() {
+        IllegalArgumentException thrown = assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.restoreQuestion(999L)
+        );
+
+        assertEquals("Question not found with id: 999", thrown.getMessage());
     }
 }

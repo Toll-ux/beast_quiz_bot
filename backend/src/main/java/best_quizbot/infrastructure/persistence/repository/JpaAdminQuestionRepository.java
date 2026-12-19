@@ -1,6 +1,7 @@
 package best_quizbot.infrastructure.persistence.repository;
 
 import best_quizbot.application.port.AdminQuestionRepository;
+import best_quizbot.application.port.AdminQuestionView;
 import best_quizbot.domain.Question;
 import best_quizbot.infrastructure.persistence.entity.QuestionEntity;
 import best_quizbot.infrastructure.persistence.mapper.QuestionMapper;
@@ -74,7 +75,7 @@ public class JpaAdminQuestionRepository implements AdminQuestionRepository {
      * @throws IllegalArgumentException если вопроса с таким id нет
      */
     @Override
-    public void deleteQuestion(long questionId) throws IllegalArgumentException{
+    public void archiveQuestion(long questionId) throws IllegalArgumentException{
         QuestionEntity questionEntity = springDataRepo.findById(questionId)
                 .orElseThrow(() -> new IllegalArgumentException("Question not found with id: " + questionId));
         questionEntity.archive(LocalDateTime.now(clock));
@@ -82,32 +83,47 @@ public class JpaAdminQuestionRepository implements AdminQuestionRepository {
     }
 
     /**
-     * Возвращает вопрос по указанному идентификатору, если он существует и не находится в архиве.
+     * Возвращает вопрос из архива — операция, обратная {@link #archiveQuestion(long)}.
+     * Вопрос снова начинает попадать в выдачу квиза. Для активного вопроса вызов
+     * ничего не меняет.
      *
-     * @param questionId идентификатор вопроса
-     * @return найденный вопрос или null, если вопрос архивирован
-     * @throws IllegalArgumentException если вопрос с указанным идентификатором не найден
+     * @param questionId id вопроса, который нужно восстановить
+     * @throws IllegalArgumentException если вопроса с таким id нет
      */
     @Override
-    public Question getQuestion(long questionId) throws IllegalArgumentException{
+    public void restoreQuestion(long questionId) throws IllegalArgumentException {
         QuestionEntity questionEntity = springDataRepo.findById(questionId)
                 .orElseThrow(() -> new IllegalArgumentException("Question not found with id: " + questionId));
-        if (questionEntity.isArchived()) {
-            return null;
-        }
-        return questionMapper.toDomain(questionEntity);
+        questionEntity.restore();
+        springDataRepo.save(questionEntity);
     }
 
     /**
-     * Возвращает список всех неархивированных вопросов.
+     * Возвращает вопрос по идентификатору вместе с его статусом архивации.
+     * Архивные вопросы не скрываются: админ должен их видеть, чтобы восстановить.
+     * Из выдачи квиза они исключаются отдельно, в запросе выборки.
      *
-     * @return список доменных моделей вопросов, не находящихся в архиве
+     * @param questionId идентификатор вопроса
+     * @return вопрос вместе с временем архивации (null в поле archivedAt, если вопрос активен)
+     * @throws IllegalArgumentException если вопрос с указанным идентификатором не найден
      */
     @Override
-    public List<Question> getAllQuestions(){
+    public AdminQuestionView getQuestion(long questionId) throws IllegalArgumentException{
+        QuestionEntity questionEntity = springDataRepo.findById(questionId)
+                .orElseThrow(() -> new IllegalArgumentException("Question not found with id: " + questionId));
+        return questionMapper.toAdminQuestionView(questionEntity);
+    }
+
+    /**
+     * Возвращает все вопросы — и активные, и архивные — каждый со своим статусом архивации.
+     * Фильтрация архивных происходит только на стороне квиза, админу нужен полный список.
+     *
+     * @return список вопросов вместе с временем архивации у каждого
+     */
+    @Override
+    public List<AdminQuestionView> getAllQuestions(){
         return springDataRepo.findAll().stream()
-                .filter(question -> !question.isArchived())
-                .map(questionMapper::toDomain)
+                .map(questionMapper::toAdminQuestionView)
                 .collect(Collectors.toList());
     }
 }

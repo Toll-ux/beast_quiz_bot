@@ -1,6 +1,7 @@
 package best_quizbot.application;
 
 import best_quizbot.application.port.QuizRepository;
+import best_quizbot.application.user.dto.QuizSession;
 
 import java.util.HashMap;
 import java.util.Map;

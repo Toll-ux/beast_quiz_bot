@@ -1,6 +1,6 @@
 package best_quizbot.infrastructure.persistence.mapper;
 
-import best_quizbot.application.port.AdminView;
+import best_quizbot.application.port.AdminUserView;
 import best_quizbot.domain.User;
 import best_quizbot.domain.UserPermissions;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
@@ -10,6 +10,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
+import java.time.LocalDateTime;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -162,7 +164,7 @@ class UserMapperTest {
         entity.setTotalScore(10);
         setId(entity, 42L);
 
-        AdminView view = userMapper.toAdminView(entity);
+        AdminUserView view = userMapper.toAdminView(entity);
 
         assertEquals(42L, view.id());
         assertEquals(telegram_id, view.user().telegramId);
@@ -179,7 +181,7 @@ class UserMapperTest {
         entity.setUserReal(false);
         setId(entity, 7L);
 
-        AdminView view = userMapper.toAdminView(entity);
+        AdminUserView view = userMapper.toAdminView(entity);
 
         assertEquals(7L, view.id());
         assertNull(view.user().telegramId);
@@ -190,6 +192,35 @@ class UserMapperTest {
     @Test
     void toAdminViewWithNullEntityReturnsNull() {
         assertNull(userMapper.toAdminView(null));
+    }
+
+    @DisplayName("toActiveDomain возвращает пользователя для неархивной сущности")
+    @Test
+    void toActiveDomainReturnsUserForActiveEntity() {
+        UserEntity entity = new UserEntity(telegram_id);
+        entity.setUsername("@username");
+        entity.setNickname("nickname");
+
+        Optional<User> result = userMapper.toActiveDomain(entity);
+
+        assertTrue(result.isPresent());
+        assertEquals(telegram_id, result.get().telegramId);
+        assertEquals("@username", result.get().getUsername());
+    }
+
+    @DisplayName("toActiveDomain возвращает empty для архивной сущности")
+    @Test
+    void toActiveDomainReturnsEmptyForArchivedEntity() {
+        UserEntity entity = new UserEntity(telegram_id);
+        entity.archive(LocalDateTime.of(2026, 12, 15, 12, 30));
+
+        assertTrue(userMapper.toActiveDomain(entity).isEmpty());
+    }
+
+    @DisplayName("toActiveDomain возвращает empty, если entity == null")
+    @Test
+    void toActiveDomainReturnsEmptyForNullEntity() {
+        assertTrue(userMapper.toActiveDomain(null).isEmpty());
     }
 
     private void setId(UserEntity entity, Long id) throws Exception {

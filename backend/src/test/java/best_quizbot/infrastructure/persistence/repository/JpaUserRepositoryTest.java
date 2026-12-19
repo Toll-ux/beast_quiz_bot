@@ -1,7 +1,8 @@
 package best_quizbot.infrastructure.persistence.repository;
 
-import best_quizbot.application.LeaderboardEntry;
+import best_quizbot.application.user.dto.LeaderboardEntry;
 import best_quizbot.domain.User;
+import best_quizbot.infrastructure.persistence.entity.UserEntity;
 import best_quizbot.infrastructure.persistence.mapper.UserMapper;
 import best_quizbot.infrastructure.persistence.repository.springdata.SpringDataUserRepository;
 
@@ -17,6 +18,7 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.NoSuchElementException;
@@ -412,6 +414,52 @@ class JpaUserRepositoryTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> repository.findUserAndClosest(0)
+        );
+    }
+
+    @DisplayName("findUserByTelegramId не находит архивного пользователя")
+    @Test
+    void findUserByTelegramId_archivedUserIsTreatedAsAbsent() {
+        UserEntity archived = new UserEntity(TG_ID);
+        archived.archive(LocalDateTime.now());
+        springDataRepo.save(archived);
+
+        assertTrue(repository.findUserByTelegramId(TG_ID).isEmpty());
+    }
+
+    @DisplayName("saveUserInfo для telegramId архивного пользователя удаляет старые данные и создаёт нового")
+    @Test
+    void saveUserInfo_replacesArchivedUser() {
+        UserEntity archived = new UserEntity(TG_ID);
+        archived.setNickname("Old nickname");
+        archived.setTotalScore(999);
+        archived.archive(LocalDateTime.now());
+        long archivedId = springDataRepo.save(archived).getId();
+
+        User freshUser = new User(TG_ID, USERNAME, NICKNAME, TOTAL_SCORE);
+        repository.saveUserInfo(freshUser);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertTrue(springDataRepo.findById(archivedId).isEmpty());
+
+        User found = repository.findUserByTelegramId(TG_ID).orElseThrow();
+        assertEquals(USERNAME, found.getUsername());
+        assertEquals(NICKNAME, found.getNickname());
+        assertEquals(TOTAL_SCORE, found.getTotalScore());
+        assertEquals(1, springDataRepo.findAll().size());
+    }
+
+    @DisplayName("saveUserInfo для telegramId активного пользователя всё ещё бросает исключение")
+    @Test
+    void saveUserInfo_stillRejectsExistingActiveUser() {
+        User user = new User(TG_ID, USERNAME, NICKNAME, TOTAL_SCORE);
+        repository.saveUserInfo(user);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> repository.saveUserInfo(user)
         );
     }
 }

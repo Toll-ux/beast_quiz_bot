@@ -268,6 +268,7 @@ class AdminDialogHandlerTest {
         when(user.totalScore()).thenReturn(150);
         when(user.isAdmin()).thenReturn(true);
         when(user.isUserReal()).thenReturn(false);
+        when(user.archivedAt()).thenReturn(null);
 
         when(adminBackendClient.readUser(12345L)).thenReturn(user);
 
@@ -281,6 +282,7 @@ class AdminDialogHandlerTest {
             Total score: 150
             Admin: true
             Real user: false
+            Status: Active
             --------------------------
             """, response.message());
 
@@ -324,7 +326,7 @@ class AdminDialogHandlerTest {
     void handleUpdateUser_validArguments_updatesUser() {
         AdminDialogResponse response =
                 adminDialogHandler.handleMessage(
-                        "update-user|10|username|nickname|100|true|false"
+                        "update-user|10|username|nickname|100|true"
                 );
 
         assertEquals("User successfully updated.", response.message());
@@ -334,20 +336,79 @@ class AdminDialogHandlerTest {
                 "username",
                 "nickname",
                 100,
-                true,
-                false
+                true
         );
     }
 
-    @DisplayName("Удаление пользователя")
+    @DisplayName("Архивация пользователя")
     @Test
-    void handleDeleteUser_validId_deletesUser() {
+    void handleArchiveUser_validId_archivesUser() {
         AdminDialogResponse response =
-                adminDialogHandler.handleMessage("delete-user|10");
+                adminDialogHandler.handleMessage("archive-user|10");
 
-        assertEquals("User successfully deleted.", response.message());
+        assertEquals("User successfully archived.", response.message());
 
-        verify(adminBackendClient).deleteUser(10L);
+        verify(adminBackendClient).archiveUser(10L);
+    }
+
+    @DisplayName("Архивация пользователя с неправильным количеством аргументов")
+    @Test
+    void handleArchiveUser_wrongArgumentCount_returnsError() {
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("archive-user|10|extra");
+
+        assertTrue(response.message().startsWith(
+                "Invalid command arguments:"
+        ));
+
+        verify(adminBackendClient, never()).archiveUser(anyLong());
+    }
+
+    @DisplayName("Восстановление пользователя")
+    @Test
+    void handleRestoreUser_validId_restoresUser() {
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("restore-user|10");
+
+        assertEquals("User successfully restored.", response.message());
+
+        verify(adminBackendClient).restoreUser(10L);
+    }
+
+    @DisplayName("Восстановление пользователя с нечисловым ID")
+    @Test
+    void handleRestoreUser_nonNumericId_returnsError() {
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("restore-user|abc");
+
+        assertTrue(response.message().startsWith(
+                "Invalid command arguments:"
+        ));
+
+        verify(adminBackendClient, never()).restoreUser(anyLong());
+    }
+
+    @DisplayName("Пользователь форматируется с временем архивации, если архивирован")
+    @Test
+    void handleMessage_userCommand_returnsArchivedStatusForArchivedUser() {
+        UserResponse user = mock(UserResponse.class);
+
+        when(user.userId()).thenReturn(12345L);
+        when(user.username()).thenReturn("alice");
+        when(user.nickname()).thenReturn("Alice");
+        when(user.totalScore()).thenReturn(150);
+        when(user.isAdmin()).thenReturn(false);
+        when(user.isUserReal()).thenReturn(true);
+        when(user.archivedAt()).thenReturn("2026-12-16T13:09:30.492795");
+
+        when(adminBackendClient.readUser(12345L)).thenReturn(user);
+
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("user|12345");
+
+        assertTrue(response.message().contains(
+                "Status: Archived at 2026-12-16T13:09:30.492795"
+        ));
     }
 
     @DisplayName("Получение пользователя с нечисловым ID")
@@ -396,11 +457,10 @@ class AdminDialogHandlerTest {
                 "\n--------------------------"
         ));
 
+        int indexesStart = response.message().indexOf("Correct answer indexes: ")
+                + "Correct answer indexes: ".length();
         String indexes = response.message()
-                .substring(response.message().indexOf(
-                                "Correct answer indexes: "
-                        ) + "Correct answer indexes: ".length(),
-                        response.message().indexOf("\n--------------------------"));
+                .substring(indexesStart, response.message().indexOf("\n", indexesStart));
 
         Set<Integer> actualIndexes = Arrays.stream(
                         indexes.replace("[", "").replace("]", "").split(",")
@@ -579,18 +639,32 @@ class AdminDialogHandlerTest {
         );
     }
 
-    @DisplayName("Удаление вопроса")
+    @DisplayName("Архивация вопроса")
     @Test
-    void handleDeleteQuestion_validId_deletesQuestion() {
+    void handleArchiveQuestion_validId_archivesQuestion() {
         AdminDialogResponse response =
-                adminDialogHandler.handleMessage("delete-question|10");
+                adminDialogHandler.handleMessage("archive-question|10");
 
         assertEquals(
-                "Question successfully deleted.",
+                "Question successfully archived.",
                 response.message()
         );
 
-        verify(adminBackendClient).deleteQuestion(10L);
+        verify(adminBackendClient).archiveQuestion(10L);
+    }
+
+    @DisplayName("Восстановление вопроса из архива")
+    @Test
+    void handleRestoreQuestion_validId_restoresQuestion() {
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("restore-question|10");
+
+        assertEquals(
+                "Question successfully restored.",
+                response.message()
+        );
+
+        verify(adminBackendClient).restoreQuestion(10L);
     }
 
     // -------------------- REST CLIENT ERRORS --------------------
@@ -710,4 +784,91 @@ class AdminDialogHandlerTest {
 
         assertFalse(response.exitRequested());
     }
+
+    @DisplayName("formatQuestion_activeQuestion отображает статус активный")
+    @Test
+    void formatQuestion_activeQuestion_showsStatusActive() {
+        QuestionResponse active = questionResponseWithArchivedAt(null);
+        when(adminBackendClient.readQuestion(42L)).thenReturn(active);
+
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("question|42");
+
+        assertTrue(response.message().contains("Status: Active"));
+        assertFalse(response.message().contains("null"));
+    }
+
+    @DisplayName("formatQuestion_archivedQuestion отображает дату архивации")
+    @Test
+    void formatQuestion_archivedQuestion_showsArchivedAtTime() {
+        QuestionResponse archived =
+                questionResponseWithArchivedAt("2026-12-16T13:09:30.492795");
+        when(adminBackendClient.readQuestion(42L)).thenReturn(archived);
+
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("question|42");
+
+        assertTrue(response.message().contains(
+                "Status: Archived at 2026-12-16T13:09:30.492795"
+        ));
+        assertFalse(response.message().contains("Status: Active"));
+    }
+
+    @DisplayName("handleArchiveQuestion_wrongArgumentCount возвращает ошибку")
+    @Test
+    void handleArchiveQuestion_wrongArgumentCount_returnsError() {
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("archive-question|10|extra");
+
+        assertEquals(
+                "Invalid command arguments: Expected 1 arguments, but received 2.",
+                response.message()
+        );
+        assertFalse(response.exitRequested());
+
+        verify(adminBackendClient, never()).archiveQuestion(anyLong());
+    }
+
+    @DisplayName("handleRestoreQuestion_nonNumericId возвращает ошибку")
+    @Test
+    void handleRestoreQuestion_nonNumericId_returnsError() {
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("restore-question|abc");
+
+        assertTrue(response.message().startsWith("Invalid command arguments:"));
+        assertFalse(response.exitRequested());
+
+        verify(adminBackendClient, never()).restoreQuestion(anyLong());
+    }
+
+    @DisplayName("helpContainsArchiveAndRestoreCommands содержит команды архивации и восстановления")
+    @Test
+    void helpContainsArchiveAndRestoreCommands() {
+        AdminDialogResponse response = adminDialogHandler.handleMessage("h");
+
+        assertTrue(response.message().contains("archive-question|id"));
+        assertTrue(response.message().contains("restore-question|id"));
+        assertFalse(response.message().contains("delete-question"));
+
+        assertTrue(response.message().contains("archive-user|userId"));
+        assertTrue(response.message().contains("restore-user|userId"));
+        assertFalse(response.message().contains("delete-user"));
+    }
+
+    /**
+     * @param archivedAt значение поля archivedAt в ответе backend; null - вопрос активен
+     * @return замоканный QuestionResponse с фиксированными текстом и ответами
+     */
+    private QuestionResponse questionResponseWithArchivedAt(String archivedAt) {
+        QuestionResponse question = mock(QuestionResponse.class);
+
+        when(question.id()).thenReturn(42);
+        when(question.text()).thenReturn("What is Java?");
+        when(question.answers()).thenReturn(List.of("Java", "Coffee"));
+        when(question.correctAnswerIndexes()).thenReturn(Set.of(0));
+        when(question.archivedAt()).thenReturn(archivedAt);
+
+        return question;
+    }
+
 }

@@ -134,7 +134,9 @@ public class AdminDialogHandler {
 
                 case "update-user" -> updateUser(parts);
 
-                case "delete-user" -> deleteUser(parts);
+                case "archive-user" -> archiveUser(parts);
+
+                case "restore-user" -> restoreUser(parts);
 
                 // Questions
 
@@ -146,7 +148,9 @@ public class AdminDialogHandler {
 
                 case "update-question" -> updateQuestion(parts);
 
-                case "delete-question" -> deleteQuestion(parts);
+                case "archive-question" -> archiveQuestion(parts);
+
+                case "restore-question" -> restoreQuestion(parts);
 
                 // Other
 
@@ -372,24 +376,23 @@ public class AdminDialogHandler {
      * Обновляет информацию о существующем юзере через backend.
      *
      * Извлекает из команды ид пользователя, имя, никнейм,
-     * количество баллов, признак админа и признак реального юзера.
+     * количество баллов и признак админа.
      *
      * @param parts массив частей команды:
-     *              команда, userId, username, nickname, score, isAdmin, isReal
+     *              команда, userId, username, nickname, score, isAdmin
      * @return ответ с подтверждением обновления пользователя
      * @throws IllegalArgumentException если количество аргументов некорректно
      *                                   или числовое значение не удалось преобразовать
      */
     private AdminDialogResponse updateUser(String[] parts) {
-        requireArguments(parts, 7);
+        requireArguments(parts, 6);
 
         adminBackendClient.updateUser(
                 Long.parseLong(parts[1]),
                 parts[2],
                 parts[3],
                 Integer.parseInt(parts[4]),
-                Boolean.parseBoolean(parts[5]),
-                Boolean.parseBoolean(parts[6])
+                Boolean.parseBoolean(parts[5])
         );
 
         return new AdminDialogResponse(
@@ -399,25 +402,47 @@ public class AdminDialogHandler {
     }
 
     /**
-     * Удаляет юзероа по его ид через backend.
+     * Архивирует юзера по его ид через backend.
      *
      * Проверяет количество аргументов, преобразует идентификатор
-     * в long и передаёт его backend.
+     * в long и передаёт его backend. Фактический способ архивации -
+     * ответственность бэкенда.
      *
      * @param parts массив частей команды, содержащий команду и идентификатор пользователя
-     * @return ответ с подтверждением удаления пользователя
+     * @return ответ с подтверждением архивации пользователя
      * @throws IllegalArgumentException если количество аргументов некорректно
      *                                   или идентификатор не является числом
      */
-    private AdminDialogResponse deleteUser(String[] parts) {
+    private AdminDialogResponse archiveUser(String[] parts) {
         requireArguments(parts, 2);
 
-        adminBackendClient.deleteUser(
+        adminBackendClient.archiveUser(
                 Long.parseLong(parts[1])
         );
 
         return new AdminDialogResponse(
-                "User successfully deleted.",
+                "User successfully archived.",
+                false
+        );
+    }
+
+    /**
+     * Восстанавливает юзера из архива по его ид через backend.
+     *
+     * @param parts массив частей команды, содержащий команду и идентификатор пользователя
+     * @return ответ с подтверждением восстановления пользователя
+     * @throws IllegalArgumentException если количество аргументов некорректно
+     *                                   или идентификатор не является числом
+     */
+    private AdminDialogResponse restoreUser(String[] parts){
+        requireArguments(parts, 2);
+
+        adminBackendClient.restoreUser(
+                Long.parseLong(parts[1])
+        );
+
+        return new AdminDialogResponse(
+                "User successfully restored.",
                 false
         );
     }
@@ -440,6 +465,7 @@ public class AdminDialogHandler {
                 Total score: %d
                 Admin: %s
                 Real user: %s
+                Status: %s
                 --------------------------
                 """.formatted(
                 user.userId(),
@@ -447,7 +473,10 @@ public class AdminDialogHandler {
                 user.nickname(),
                 user.totalScore(),
                 user.isAdmin(),
-                user.isUserReal()
+                user.isUserReal(),
+                user.archivedAt() == null
+                        ? "Active"
+                        : "Archived at " + user.archivedAt()
         );
     }
 
@@ -630,15 +659,28 @@ public class AdminDialogHandler {
      * @throws IllegalArgumentException если количество аргументов некорректно
      *                                   или ид не является числом
      */
-    private AdminDialogResponse deleteQuestion(String[] parts) {
+    private AdminDialogResponse archiveQuestion(String[] parts) {
         requireArguments(parts, 2);
 
-        adminBackendClient.deleteQuestion(
+        adminBackendClient.archiveQuestion(
                 Long.parseLong(parts[1])
         );
 
         return new AdminDialogResponse(
-                "Question successfully deleted.",
+                "Question successfully archived.",
+                false
+        );
+    }
+
+    private AdminDialogResponse restoreQuestion(String[] parts){
+        requireArguments(parts, 2);
+
+        adminBackendClient.restoreQuestion(
+                Long.parseLong(parts[1])
+        );
+
+        return new AdminDialogResponse(
+                "Question successfully restored.",
                 false
         );
     }
@@ -672,7 +714,12 @@ public class AdminDialogHandler {
         }
 
         result.append("Correct answer indexes: ")
-                .append(question.correctAnswerIndexes())
+                .append(question.correctAnswerIndexes());
+
+        result.append("\nStatus: ")
+                .append(question.archivedAt() == null
+                        ? "Active"
+                        : "Archived at " + question.archivedAt())
                 .append("\n--------------------------");
 
         return result.toString();
@@ -783,15 +830,17 @@ public class AdminDialogHandler {
                 users
                 user|userId
                 create-user|username|nickname|score
-                update-user|userId|username|nickname|score|isAdmin|isReal
-                delete-user|userId
+                update-user|userId|username|nickname|score|isAdmin
+                archive-user|userId
+                restore-user|userId
 
                 Questions:
                 questions
                 question|id
                 create-question|text|answer1;answer2;answer3;...|correctIndex1;correctIndex2;...
                 update-question|id|text|answer1;answer2;answer3;...|correctIndex1;correctIndex2;...
-                delete-question|id
+                archive-question|id
+                restore-question|id
 
                 Other:
                 h - help

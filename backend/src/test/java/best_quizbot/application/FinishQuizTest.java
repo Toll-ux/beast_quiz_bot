@@ -1,5 +1,8 @@
 package best_quizbot.application;
 
+import best_quizbot.application.user.FinishQuiz;
+import best_quizbot.application.user.dto.FinishQuizResult;
+import best_quizbot.application.user.dto.QuizSession;
 import best_quizbot.domain.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;

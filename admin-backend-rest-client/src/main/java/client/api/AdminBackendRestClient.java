@@ -208,8 +208,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
             String username,
             String nickname,
             int totalScore,
-            boolean isAdmin,
-            boolean isUserReal
+            boolean isAdmin
     ) throws HttpClientErrorException, IllegalStateException {
 
         UpdateUserRequest request =
@@ -217,8 +216,7 @@ public class AdminBackendRestClient implements AdminBackendClient {
                         username,
                         nickname,
                         totalScore,
-                        isAdmin,
-                        isUserReal
+                        isAdmin
                 );
 
         authorized(restClient.put()
@@ -230,14 +228,27 @@ public class AdminBackendRestClient implements AdminBackendClient {
     }
 
     /**
-     * DELETE /admin/users/{userId}
+     * DELETE /admin/users/{userId} - архивирует юзера, не удаляет физически.
      */
     @Override
-    public void deleteUser(long userId)
+    public void archiveUser(long userId)
             throws HttpClientErrorException, IllegalStateException {
 
         authorized(restClient.delete()
                 .uri("/admin/users/{userId}", userId))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * POST /admin/users/{userId}/restore
+     */
+    @Override
+    public void restoreUser(long userId)
+            throws HttpClientErrorException, IllegalStateException {
+
+        authorized(restClient.post()
+                .uri("/admin/users/{userId}/restore", userId))
                 .retrieve()
                 .toBodilessEntity();
     }
@@ -330,11 +341,29 @@ public class AdminBackendRestClient implements AdminBackendClient {
      * DELETE /admin/questions/{id}
      */
     @Override
-    public void deleteQuestion(long questionId)
+    public void archiveQuestion(long questionId)
             throws HttpClientErrorException, IllegalStateException {
 
         authorized(restClient.delete()
                 .uri("/admin/questions/{id}", questionId))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /**
+     * POST /admin/questions/{id}/restore — возвращает вопрос из архива.
+     *
+     * @param questionId id вопроса, который нужно восстановить
+     * @throws HttpClientErrorException если backend вернул ошибочный статус
+     *                                  (401 при невалидном токене, 400 при неизвестном id)
+     * @throws IllegalStateException если админ не аутентифицирован (нет токена сессии)
+     */
+    @Override
+    public void restoreQuestion(long questionId)
+            throws HttpClientErrorException, IllegalStateException{
+
+        authorized(restClient.post()
+                .uri("/admin/questions/{id}/restore", questionId))
                 .retrieve()
                 .toBodilessEntity();
     }

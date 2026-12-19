@@ -13,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -90,5 +91,72 @@ class JpaQuestionRepositoryTest {
     @Test
     void getCountOfAvailableQuestionsReturnsRequestedNumberOfQuestions() {
         assertEquals(repository.findRandomQuestions(AVAILABLE_QUESTIONS).size(), repository.getCountOfAvailableQuestions());
+    }
+
+
+    @DisplayName("Поиск случайных вопросов исключает архивные вопросы")
+    @Test
+    void findRandomQuestions_excludesArchivedQuestions(){
+        long archivedId = archiveOneQuestion();
+
+        /// Запрашиваем заведомо больше, чем осталось активных - архивный обязан не попасть
+        List<Question> result = repository.findRandomQuestions(AVAILABLE_QUESTIONS);
+
+        assertTrue(result.stream().noneMatch(q -> q.id() == archivedId));
+        assertEquals(AVAILABLE_QUESTIONS - 1, result.size());
+    }
+
+    @DisplayName("При наличии архивных элементов функция поиска случайных вопросов возвращает меньшее их количество")
+    @Test
+    void findRandomQuestions_returnsFewerWhenSomeArchived(){
+        archiveOneQuestion();
+        archiveOneQuestion();
+
+        List<Question> result = repository.findRandomQuestions(AVAILABLE_QUESTIONS);
+
+        assertEquals(AVAILABLE_QUESTIONS - 2, result.size());
+    }
+
+    @DisplayName("получить количество доступных вопросов, исключая архивированные вопросы")
+    @Test
+    void getCountOfAvailableQuestions_excludesArchivedQuestions(){
+        assertEquals(AVAILABLE_QUESTIONS, repository.getCountOfAvailableQuestions());
+
+        archiveOneQuestion();
+
+        assertEquals(AVAILABLE_QUESTIONS - 1, repository.getCountOfAvailableQuestions());
+        /// Строка осталась в БД - архивация не удаление
+        assertEquals(AVAILABLE_QUESTIONS, springDataRepo.count());
+    }
+
+    @DisplayName("Метод getCountOfAvailableQuestions возвращает ноль, если все вопросы архивированы.")
+    @Test
+    void getCountOfAvailableQuestions_returnsZeroWhenAllQuestionsArchived(){
+        springDataRepo.findAll().forEach(question -> {
+            question.archive(LocalDateTime.of(2026, 1, 1, 0, 0));
+            springDataRepo.save(question);
+        });
+        entityManager.flush();
+
+        assertEquals(0, repository.getCountOfAvailableQuestions());
+        assertTrue(repository.findRandomQuestions(AVAILABLE_QUESTIONS).isEmpty());
+    }
+
+    /**
+     * Архивирует первый попавшийся ещё активный вопрос.
+     *
+     * @return id архивированного вопроса
+     */
+    private long archiveOneQuestion() {
+        QuestionEntity toArchive = springDataRepo.findAll().stream()
+                .filter(question -> !question.isArchived())
+                .findFirst()
+                .orElseThrow();
+
+        toArchive.archive(LocalDateTime.of(2026, 1, 1, 0, 0));
+        springDataRepo.save(toArchive);
+        entityManager.flush();
+
+        return toArchive.getId();
     }
 }

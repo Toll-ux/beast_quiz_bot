@@ -1,11 +1,13 @@
 
 package best_quizbot.infrastructure.persistence.mapper;
 
-import best_quizbot.application.port.AdminView;
+import best_quizbot.application.port.AdminUserView;
 import best_quizbot.domain.User;
 import best_quizbot.domain.UserPermissions;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
 import org.springframework.stereotype.Component;
+
+import java.util.Optional;
 
 @Component
 public class UserMapper {
@@ -102,15 +104,30 @@ public class UserMapper {
     }
 
     /**
-     * Преобразует UserEntity из БД в {@link AdminView} — Domain User вместе с его db-id
+     * Преобразует UserEntity из БД в Domain User для выдачи в квизе (не для админки) -
+     * так же, как {@link #toDomain}, но архивный пользователь считается отсутствующим:
+     * при повторном появлении (тот же telegramId) его данные должны быть стёрты и
+     * записаны заново, а не отданы как есть (см. JpaUserRepository.saveUserInfo).
+     *
+     * @return Optional.empty(), если entity == null или пользователь архивирован
+     */
+    public Optional<User> toActiveDomain(UserEntity entity) {
+        if (entity == null || entity.isArchived())
+            return Optional.empty();
+
+        return Optional.of(toDomain(entity));
+    }
+
+    /**
+     * Преобразует UserEntity из БД в {@link AdminUserView} — Domain User вместе с его db-id
      * (который User сам по себе не хранит).
      *
      * @return null, если entity == null (как и {@link #toDomain})
      */
-    public AdminView toAdminView(UserEntity entity){
+    public AdminUserView toAdminView(UserEntity entity){
         if (entity == null)
             return null;
 
-        return new AdminView(entity.getId(), toDomain(entity));
+        return new AdminUserView(entity.getId(), toDomain(entity), entity.getArchivedAt());
     }
 }

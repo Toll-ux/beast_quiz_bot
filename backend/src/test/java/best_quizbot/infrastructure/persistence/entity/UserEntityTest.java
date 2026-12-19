@@ -10,6 +10,8 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.LocalDateTime;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
@@ -38,6 +40,8 @@ class UserEntityTest {
                 userEntity.getPermissions());
         assertEquals(0, userEntity.getTotalScore());
         assertTrue(userEntity.isUserReal());
+        assertFalse(userEntity.isArchived());
+        assertNull(userEntity.getArchivedAt());
     }
 
     @DisplayName("Пользователь получает сгенерированный ID")
@@ -71,16 +75,6 @@ class UserEntityTest {
         assertTrue(foundUser.isUserReal());
     }
 
-    //TODO :: тест был убран из-за несостоятельности
-//    @DisplayName("Телеграм ID положительный")
-//    @Test
-//    void shouldRejectNonPositiveTelegramId() {
-//        assertThrows(IllegalArgumentException.class,
-//                () -> new UserEntity(0));
-//
-//        assertThrows(IllegalArgumentException.class,
-//                () -> new UserEntity(-123));
-//    }
 
     @DisplayName("Username начинается с @")
     @Test
@@ -214,5 +208,85 @@ class UserEntityTest {
         assertFalse(foundFakeUser.isUserReal());
         assertEquals("@fake", foundFakeUser.getUsername());
         assertEquals("Fake User", foundFakeUser.getNickname());
+    }
+
+    @DisplayName("archive помечает пользователя архивным")
+    @Test
+    void archive() {
+        LocalDateTime archiveTime = LocalDateTime.of(2026, 12, 15, 12, 30);
+
+        assertFalse(userEntity.isArchived());
+        assertNull(userEntity.getArchivedAt());
+
+        userEntity.archive(archiveTime);
+
+        assertTrue(userEntity.isArchived());
+        assertEquals(archiveTime, userEntity.getArchivedAt());
+    }
+
+    @DisplayName("archive с null-временем бросает исключение")
+    @Test
+    void archiveWithNullTime() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> userEntity.archive(null)
+        );
+
+        assertFalse(userEntity.isArchived());
+        assertNull(userEntity.getArchivedAt());
+    }
+
+    @DisplayName("Повторный archive не меняет время первой архивации")
+    @Test
+    void archive_calledTwice_keepsFirstArchiveTime() {
+        LocalDateTime firstArchiveTime = LocalDateTime.of(2026, 12, 15, 12, 30);
+        LocalDateTime secondArchiveTime = LocalDateTime.of(2027, 12, 13, 20, 30);
+
+        userEntity.archive(firstArchiveTime);
+        userEntity.archive(secondArchiveTime);
+
+        assertTrue(userEntity.isArchived());
+        assertEquals(firstArchiveTime, userEntity.getArchivedAt());
+    }
+
+    @DisplayName("restore на активном пользователе ничего не меняет")
+    @Test
+    void restore_onActiveUser_doesNothing() {
+        assertNull(userEntity.getArchivedAt());
+        userEntity.restore();
+        assertNull(userEntity.getArchivedAt());
+    }
+
+    @DisplayName("restore снимает признак архивации")
+    @Test
+    void restore_clearsArchivedAt() {
+        LocalDateTime archiveTime = LocalDateTime.of(2026, 12, 15, 12, 30);
+
+        userEntity.archive(archiveTime);
+        assertEquals(archiveTime, userEntity.getArchivedAt());
+
+        userEntity.restore();
+
+        assertFalse(userEntity.isArchived());
+        assertNull(userEntity.getArchivedAt());
+    }
+
+    @DisplayName("Архивный пользователь сохраняется и загружается с archivedAt")
+    @Test
+    void shouldSaveAndLoadArchivedUser() {
+        LocalDateTime archiveTime = LocalDateTime.of(2026, 12, 15, 12, 30);
+        userEntity.archive(archiveTime);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        UserEntity foundUser = entityManager.find(
+                UserEntity.class,
+                userEntity.getId()
+        );
+
+        assertNotNull(foundUser);
+        assertTrue(foundUser.isArchived());
+        assertEquals(archiveTime, foundUser.getArchivedAt());
     }
 }

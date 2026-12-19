@@ -1,5 +1,6 @@
 package best_quizbot.infrastructure.persistence.mapper;
 
+import best_quizbot.application.port.AdminQuestionView;
 import best_quizbot.domain.Question;
 import best_quizbot.infrastructure.persistence.entity.QuestionAnswersEntity;
 import best_quizbot.infrastructure.persistence.entity.QuestionEntity;
@@ -138,5 +139,19 @@ public class QuestionMapper {
                     question.correctAnswerIndexes().contains(i)
             );
         }
+    }
+
+    /**
+     * Преобразует QuestionEntity в {@link AdminQuestionView} — доменный вопрос
+     * вместе с временем архивации, которого сам {@link Question} не хранит.
+     *
+     * @param qe сущность вопроса из БД
+     * @return представление для админского API; null, если qe == null (как и {@link #toDomain})
+     */
+    public AdminQuestionView toAdminQuestionView(QuestionEntity qe){
+        if (qe == null)
+            return null;
+
+        return new AdminQuestionView(toDomain(qe), qe.getArchivedAt());
     }
 }
