@@ -268,6 +268,7 @@ class AdminDialogHandlerTest {
         when(user.totalScore()).thenReturn(150);
         when(user.isAdmin()).thenReturn(true);
         when(user.isUserReal()).thenReturn(false);
+        when(user.archivedAt()).thenReturn(null);
 
         when(adminBackendClient.readUser(12345L)).thenReturn(user);
 
@@ -281,6 +282,7 @@ class AdminDialogHandlerTest {
             Total score: 150
             Admin: true
             Real user: false
+            Status: Active
             --------------------------
             """, response.message());
 
@@ -338,15 +340,75 @@ class AdminDialogHandlerTest {
         );
     }
 
-    @DisplayName("Удаление пользователя")
+    @DisplayName("Архивация пользователя")
     @Test
-    void handleDeleteUser_validId_deletesUser() {
+    void handleArchiveUser_validId_archivesUser() {
         AdminDialogResponse response =
-                adminDialogHandler.handleMessage("delete-user|10");
+                adminDialogHandler.handleMessage("archive-user|10");
 
-        assertEquals("User successfully deleted.", response.message());
+        assertEquals("User successfully archived.", response.message());
 
-        verify(adminBackendClient).deleteUser(10L);
+        verify(adminBackendClient).archiveUser(10L);
+    }
+
+    @DisplayName("Архивация пользователя с неправильным количеством аргументов")
+    @Test
+    void handleArchiveUser_wrongArgumentCount_returnsError() {
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("archive-user|10|extra");
+
+        assertTrue(response.message().startsWith(
+                "Invalid command arguments:"
+        ));
+
+        verify(adminBackendClient, never()).archiveUser(anyLong());
+    }
+
+    @DisplayName("Восстановление пользователя")
+    @Test
+    void handleRestoreUser_validId_restoresUser() {
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("restore-user|10");
+
+        assertEquals("User successfully restored.", response.message());
+
+        verify(adminBackendClient).restoreUser(10L);
+    }
+
+    @DisplayName("Восстановление пользователя с нечисловым ID")
+    @Test
+    void handleRestoreUser_nonNumericId_returnsError() {
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("restore-user|abc");
+
+        assertTrue(response.message().startsWith(
+                "Invalid command arguments:"
+        ));
+
+        verify(adminBackendClient, never()).restoreUser(anyLong());
+    }
+
+    @DisplayName("Пользователь форматируется с временем архивации, если архивирован")
+    @Test
+    void handleMessage_userCommand_returnsArchivedStatusForArchivedUser() {
+        UserResponse user = mock(UserResponse.class);
+
+        when(user.userId()).thenReturn(12345L);
+        when(user.username()).thenReturn("alice");
+        when(user.nickname()).thenReturn("Alice");
+        when(user.totalScore()).thenReturn(150);
+        when(user.isAdmin()).thenReturn(false);
+        when(user.isUserReal()).thenReturn(true);
+        when(user.archivedAt()).thenReturn("2026-12-16T13:09:30.492795");
+
+        when(adminBackendClient.readUser(12345L)).thenReturn(user);
+
+        AdminDialogResponse response =
+                adminDialogHandler.handleMessage("user|12345");
+
+        assertTrue(response.message().contains(
+                "Status: Archived at 2026-12-16T13:09:30.492795"
+        ));
     }
 
     @DisplayName("Получение пользователя с нечисловым ID")
@@ -787,6 +849,10 @@ class AdminDialogHandlerTest {
         assertTrue(response.message().contains("archive-question|id"));
         assertTrue(response.message().contains("restore-question|id"));
         assertFalse(response.message().contains("delete-question"));
+
+        assertTrue(response.message().contains("archive-user|userId"));
+        assertTrue(response.message().contains("restore-user|userId"));
+        assertFalse(response.message().contains("delete-user"));
     }
 
     /**

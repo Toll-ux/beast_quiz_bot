@@ -1,6 +1,7 @@
 package client.api;
 
 import client.api.dto.response.QuestionResponse;
+import client.api.dto.response.UserResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -461,14 +462,14 @@ class AdminBackendRestClientTest {
     }
 
     @Test
-    @DisplayName("deleteUser должен отправлять DELETE запрос")
-    void deleteUser_shouldSendDeleteRequest()
+    @DisplayName("archiveUser должен отправлять DELETE запрос")
+    void archiveUser_shouldSendDeleteRequest()
             throws Exception {
 
         authenticate();
         server.enqueue(emptyResponse());
 
-        client.deleteUser(42L);
+        client.archiveUser(42L);
 
         RecordedRequest request =
                 takeRequest("DELETE", "/admin/users/42");
@@ -476,6 +477,102 @@ class AdminBackendRestClientTest {
         assertAuthorization(request);
 
         assertEquals(0, request.getBodySize());
+    }
+
+    @DisplayName("Команда restoreUser отправляет запрос по пути восстановления")
+    @Test
+    void restoreUserSendsPostToRestorePath() throws Exception{
+
+        authenticate();
+        server.enqueue(emptyResponse());
+
+        client.restoreUser(10L);
+
+        RecordedRequest request =
+                takeRequest("POST", "/admin/users/10/restore");
+
+        assertAuthorization(request);
+
+        assertEquals(0, request.getBodySize());
+    }
+
+    @DisplayName("restoreUser вызывает исключение, если бэкенд возвращает ошибку")
+    @Test
+    void restoreUserThrowsWhenBackendReturnsError() throws Exception{
+
+        authenticate();
+
+        server.enqueue(
+                new MockResponse().setResponseCode(400)
+        );
+
+        assertThrows(
+                HttpClientErrorException.BadRequest.class,
+                () -> client.restoreUser(999L)
+        );
+
+        RecordedRequest request =
+                takeRequest("POST", "/admin/users/999/restore");
+
+        assertAuthorization(request);
+    }
+
+    @DisplayName("restoreUser вызывает исключение, если пользователь не авторизован")
+    @Test
+    void restoreUserThrowsWhenNotAuthenticated() throws Exception{
+        assertThrows(IllegalStateException.class,
+                () -> client.restoreUser(1L)
+        );
+    }
+
+    @DisplayName("readUser десериализует archivedAt")
+    @Test
+    void readUserDeserializesArchivedAt() throws Exception{
+
+        authenticate();
+        server.enqueue(jsonResponse("""
+                {
+                  "userId": 42,
+                  "telegramId": 555,
+                  "username": "@user",
+                  "nickname": "nick",
+                  "totalScore": 10,
+                  "isAdmin": false,
+                  "isUserReal": true,
+                  "archivedAt": "2026-12-16T13:09:30.492795"
+                }
+                """));
+
+        UserResponse response = client.readUser(42L);
+
+        assertEquals("2026-12-16T13:09:30.492795", response.archivedAt());
+
+        takeRequest("GET", "/admin/users/42");
+    }
+
+    @DisplayName("readUser оставляет archivedAt пустым для активного пользователя")
+    @Test
+    void readUserActiveUserHasNullArchivedAt() throws Exception{
+
+        authenticate();
+        server.enqueue(jsonResponse("""
+                {
+                  "userId": 42,
+                  "telegramId": 555,
+                  "username": "@user",
+                  "nickname": "nick",
+                  "totalScore": 10,
+                  "isAdmin": false,
+                  "isUserReal": true,
+                  "archivedAt": null
+                }
+                """));
+
+        UserResponse response = client.readUser(42L);
+
+        assertNull(response.archivedAt());
+
+        takeRequest("GET", "/admin/users/42");
     }
 
     // CRUD для вопросов (база данных questions)
@@ -688,7 +785,7 @@ class AdminBackendRestClientTest {
 
         assertThrows(
                 IllegalStateException.class,
-                () -> client.deleteUser(1L)
+                () -> client.archiveUser(1L)
         );
 
         assertThrows(
