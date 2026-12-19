@@ -3,6 +3,8 @@ package best_quizbot.application;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import best_quizbot.application.user.dto.QuizSession;
+import best_quizbot.application.user.StartQuiz;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.Quiz;
 import org.junit.jupiter.api.DisplayName;

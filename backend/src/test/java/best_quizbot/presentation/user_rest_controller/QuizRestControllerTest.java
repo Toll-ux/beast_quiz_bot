@@ -4,6 +4,7 @@ import best_quizbot.application.FakeQuestionRepo;
 import best_quizbot.application.FakeQuizRepo;
 import best_quizbot.application.FakeUserRepo;
 
+import best_quizbot.presentation.GlobalExceptionHandler;
 import best_quizbot.presentation.user_rest_controller.dto.request.AbortQuizRequest;
 import best_quizbot.presentation.user_rest_controller.dto.request.AnswerQuestionRequest;
 import best_quizbot.presentation.user_rest_controller.dto.request.FinishQuizRequest;

@@ -88,7 +88,7 @@ class AdminEndPointsControllerTest {
                     false
                     );
         }
-        return new AdminUserView(USER_ID, user);
+        return new AdminUserView(USER_ID, user, time);
     }
 
     private Question createQuestion() {
@@ -255,13 +255,49 @@ class AdminEndPointsControllerTest {
         verify(adminService).getUserById(TOKEN, USER_ID);
     }
 
+    @DisplayName("Должен вернуть archivedAt = null для активного пользователя")
+    @Test
+    void getUserByIdShouldReturnNullArchivedAtForActiveUser() throws Exception{
+        User user = new User(TELEGRAM_ID, USER_NAME, NICKNAME, SCORE, true);
+
+        /// Активный пользователь - это archivedAt == null, а не LocalDateTime.from(null)
+        when(adminService.getUserById(TOKEN, USER_ID))
+                .thenReturn(Optional.of(new AdminUserView(USER_ID, user, null)));
+
+        mockMvc.perform(get("/admin/users/{id}", USER_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(jsonPath("$.userId").value(USER_ID))
+                .andExpect(jsonPath("$.archivedAt").value(nullValue()))
+                .andExpect(status().isOk());
+
+        verify(adminService).getUserById(TOKEN, USER_ID);
+    }
+
+    @DisplayName("Должен вернуть время архивации в archivedAt для архивного пользователя")
+    @Test
+    void getUserByIdShouldReturnArchivedAtInResponse() throws Exception{
+        User user = new User(TELEGRAM_ID, USER_NAME, NICKNAME, SCORE, true);
+
+        when(adminService.getUserById(TOKEN, USER_ID))
+                .thenReturn(Optional.of(new AdminUserView(USER_ID, user, time)));
+
+        mockMvc.perform(get("/admin/users/{id}", USER_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(jsonPath("$.userId").value(USER_ID))
+                /// Контроллер отдаёт archivedAt строкой, поэтому сравнивать надо с time.toString()
+                .andExpect(jsonPath("$.archivedAt").value(time.toString()))
+                .andExpect(status().isOk());
+
+        verify(adminService).getUserById(TOKEN, USER_ID);
+    }
+
     //getAllUsers
     @DisplayName("Должен вернуть 200 и список пользователей")
     @Test
     void getAllUsersShouldReturn200WhenUsersExist() throws Exception{
         List<AdminUserView> users = List.of(
                 createAdminView(false),
-                new AdminUserView(2L, new User(987654321L, "user2", "Test2", 50, true))
+                new AdminUserView(2L, new User(987654321L, "user2", "Test2", 50, true), time)
         );
 
         when(adminService.getAllUsers(TOKEN)).thenReturn(users);
@@ -308,6 +344,27 @@ class AdminEndPointsControllerTest {
         mockMvc.perform(get("/admin/users")
                         .header("Authorization", AUTH_HEADER))
                 .andExpect(status().isUnauthorized());
+
+        verify(adminService).getAllUsers(TOKEN);
+    }
+
+    @DisplayName("Должен вернуть 200 при наличии архивированных пользователей")
+    @Test
+    void getAllUsersShouldIncludeArchivedUsers() throws Exception{
+        User user = new User(TELEGRAM_ID, USER_NAME, NICKNAME, SCORE, true);
+
+        /// Список отдаёт и архивных, и активных - админ должен видеть обоих
+        when(adminService.getAllUsers(TOKEN)).thenReturn(List.of(
+                new AdminUserView(USER_ID, user, time),
+                new AdminUserView(2L, user, null)
+        ));
+
+        mockMvc.perform(get("/admin/users")
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].archivedAt").value(time.toString()))
+                .andExpect(jsonPath("$[1].archivedAt").value(nullValue()));
 
         verify(adminService).getAllUsers(TOKEN);
     }
@@ -440,7 +497,7 @@ class AdminEndPointsControllerTest {
                         .header("Authorization", AUTH_HEADER))
                 .andExpect(status().isOk());
 
-        verify(adminService).deleteUser(TOKEN, USER_ID);
+        verify(adminService).archiveUser(TOKEN, USER_ID);
     }
 
     @DisplayName("Должен вернуть 400, если пользователь не существует")
@@ -448,13 +505,13 @@ class AdminEndPointsControllerTest {
     void deleteUserShouldReturn400WhenUserDoesNotExist() throws Exception{
         doThrow(new IllegalArgumentException("User not found"))
                 .when(adminService)
-                .deleteUser(TOKEN, USER_ID);
+                .archiveUser(TOKEN, USER_ID);
 
         mockMvc.perform(delete("/admin/users/{id}", USER_ID)
                         .header("Authorization", AUTH_HEADER))
                 .andExpect(status().isBadRequest());
 
-        verify(adminService).deleteUser(TOKEN, USER_ID);
+        verify(adminService).archiveUser(TOKEN, USER_ID);
     }
 
     @DisplayName("Должен вернуть 400 при IllegalStateException")
@@ -462,13 +519,13 @@ class AdminEndPointsControllerTest {
     void deleteUserShouldReturn400WhenIllegalStateException()throws Exception{
         doThrow(new IllegalStateException("Cannot delete user"))
                 .when(adminService)
-                .deleteUser(TOKEN, USER_ID);
+                .archiveUser(TOKEN, USER_ID);
 
         mockMvc.perform(delete("/admin/users/{id}", USER_ID)
                         .header("Authorization", AUTH_HEADER))
                 .andExpect(status().isBadRequest());
 
-        verify(adminService).deleteUser(TOKEN, USER_ID);
+        verify(adminService).archiveUser(TOKEN, USER_ID);
     }
 
     @DisplayName("Должен вернуть 401 при AdminAuthenticationException")
@@ -476,13 +533,13 @@ class AdminEndPointsControllerTest {
     void deleteUserShouldReturn401WhenAuthenticationException() throws Exception {
         doThrow(new AdminAuthenticationException("Invalid token"))
                 .when(adminService)
-                .deleteUser(TOKEN, USER_ID);
+                .archiveUser(TOKEN, USER_ID);
 
         mockMvc.perform(delete("/admin/users/{id}", USER_ID)
                         .header("Authorization", AUTH_HEADER))
                 .andExpect(status().isUnauthorized());
 
-        verify(adminService).deleteUser(TOKEN, USER_ID);
+        verify(adminService).archiveUser(TOKEN, USER_ID);
     }
 
     @DisplayName("Должен вернуть 400, если Authorization отсутствует")
@@ -492,6 +549,57 @@ class AdminEndPointsControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(adminService);
+    }
+
+    //restoreUser
+    @DisplayName("restoreUser должен вернуть 200 при существующем пользователе")
+    @Test
+    void restoreUserShouldReturn200WhenUserExists() throws Exception{
+        mockMvc.perform(post("/admin/users/{id}/restore", USER_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isOk())
+                .andExpect(content().string(""));
+
+        verify(adminService).restoreUser(TOKEN, USER_ID);
+    }
+
+    @DisplayName("Должен вернуть 400 при несуществующем пользователе")
+    @Test
+    void restoreUserShouldReturn400WhenUserNotFound() throws Exception{
+        doThrow(new IllegalArgumentException("User not found"))
+                .when(adminService).restoreUser(TOKEN, USER_ID);
+
+        mockMvc.perform(post("/admin/users/{id}/restore", USER_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isBadRequest());
+
+        verify(adminService).restoreUser(TOKEN, USER_ID);
+    }
+
+    @DisplayName("Должен вернуть 401 при AdminAuthenticationException")
+    @Test
+    void restoreUserShouldReturn401WhenAuthenticationException() throws Exception{
+        doThrow(new AdminAuthenticationException("Invalid token"))
+                .when(adminService).restoreUser(TOKEN, USER_ID);
+
+        mockMvc.perform(post("/admin/users/{id}/restore", USER_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isUnauthorized());
+
+        verify(adminService).restoreUser(TOKEN, USER_ID);
+    }
+
+    @DisplayName("Должен вернуть 400 при IllegalStateException")
+    @Test
+    void restoreUserShouldReturn400WhenIllegalStateException() throws Exception{
+        doThrow(new IllegalStateException("Invalid token"))
+                .when(adminService).restoreUser(TOKEN, USER_ID);
+
+        mockMvc.perform(post("/admin/users/{id}/restore", USER_ID)
+                        .header("Authorization", AUTH_HEADER))
+                .andExpect(status().isBadRequest());
+
+        verify(adminService).restoreUser(TOKEN, USER_ID);
     }
 
 

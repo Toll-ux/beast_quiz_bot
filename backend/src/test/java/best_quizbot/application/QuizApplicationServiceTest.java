@@ -2,6 +2,8 @@ package best_quizbot.application;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import best_quizbot.application.user.*;
+import best_quizbot.application.user.dto.*;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.Quiz;
 import best_quizbot.domain.User;

@@ -10,6 +10,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
+import java.time.LocalDateTime;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -190,6 +192,35 @@ class UserMapperTest {
     @Test
     void toAdminViewWithNullEntityReturnsNull() {
         assertNull(userMapper.toAdminView(null));
+    }
+
+    @DisplayName("toActiveDomain возвращает пользователя для неархивной сущности")
+    @Test
+    void toActiveDomainReturnsUserForActiveEntity() {
+        UserEntity entity = new UserEntity(telegram_id);
+        entity.setUsername("@username");
+        entity.setNickname("nickname");
+
+        Optional<User> result = userMapper.toActiveDomain(entity);
+
+        assertTrue(result.isPresent());
+        assertEquals(telegram_id, result.get().telegramId);
+        assertEquals("@username", result.get().getUsername());
+    }
+
+    @DisplayName("toActiveDomain возвращает empty для архивной сущности")
+    @Test
+    void toActiveDomainReturnsEmptyForArchivedEntity() {
+        UserEntity entity = new UserEntity(telegram_id);
+        entity.archive(LocalDateTime.of(2026, 12, 15, 12, 30));
+
+        assertTrue(userMapper.toActiveDomain(entity).isEmpty());
+    }
+
+    @DisplayName("toActiveDomain возвращает empty, если entity == null")
+    @Test
+    void toActiveDomainReturnsEmptyForNullEntity() {
+        assertTrue(userMapper.toActiveDomain(null).isEmpty());
     }
 
     private void setId(UserEntity entity, Long id) throws Exception {

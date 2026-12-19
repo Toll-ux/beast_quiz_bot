@@ -1,5 +1,8 @@
 package best_quizbot.application;
 
+import best_quizbot.application.user.*;
+import best_quizbot.application.user.dto.AnswerQuestionResult;
+import best_quizbot.application.user.dto.QuizSession;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

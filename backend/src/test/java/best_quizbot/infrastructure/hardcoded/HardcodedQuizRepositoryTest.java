@@ -1,6 +1,6 @@
 package best_quizbot.infrastructure.hardcoded;
 
-import best_quizbot.application.QuizSession;
+import best_quizbot.application.user.dto.QuizSession;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.Quiz;
 import org.junit.jupiter.api.DisplayName;

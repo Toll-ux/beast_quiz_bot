@@ -15,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +32,8 @@ class JpaAdminUserRepositoryTest {
 
     @Autowired
     private SpringDataUserRepository springDataRepo;
+
+    LocalDateTime time = LocalDateTime.now();
 
     @BeforeEach
     void setUp() {
@@ -94,7 +97,7 @@ class JpaAdminUserRepositoryTest {
         long id = repository.getAllUsers().get(0).id();
 
         User updated = new User(null, "@newFake", "newNick", 50, false);
-        repository.updateUser(new AdminUserView(id, updated));
+        repository.updateUser(new AdminUserView(id, updated, time));
 
         AdminUserView reloaded = repository.getUserById(id).orElseThrow();
         assertEquals("@newFake", reloaded.user().getUsername());
@@ -110,7 +113,7 @@ class JpaAdminUserRepositoryTest {
         long id = entity.getId();
 
         User updated = new User(555L, "@newReal", "newRealNick", 77, true);
-        repository.updateUser(new AdminUserView(id, updated));
+        repository.updateUser(new AdminUserView(id, updated, time));
 
         AdminUserView reloaded = repository.getUserById(id).orElseThrow();
         assertEquals("@newReal", reloaded.user().getUsername());
@@ -119,34 +122,128 @@ class JpaAdminUserRepositoryTest {
     }
 
 
-    @DisplayName("deleteUserById удаляет фейкового юзера")
+    @DisplayName("archiveUserById архивирует фейкового юзера")
     @Test
-    void deleteUserById_deletesFakeUser() {
+    void archiveUserById_archivesFakeUser() {
         repository.createFakeUser(new User(null, "@fake", "fakeNick", 0, false));
         long id = repository.getAllUsers().get(0).id();
 
-        repository.deleteUserById(id);
+        repository.archiveUserById(id);
 
-        assertTrue(repository.getAllUsers().isEmpty());
+        assertNotNull(springDataRepo.findById(id).orElseThrow().getArchivedAt());
     }
 
 
-    @DisplayName("deleteUserById удаляет настоящего юзера")
+    @DisplayName("archiveUserById архивирует настоящего юзера")
     @Test
-    void deleteUserById_deletesRealUser() {
+    void archiveUserById_archivesRealUser() {
         var entity = springDataRepo.save(new best_quizbot.infrastructure.persistence.entity.UserEntity(555L));
         long id = entity.getId();
 
-        repository.deleteUserById(id);
+        repository.archiveUserById(id);
 
-        assertTrue(repository.getAllUsers().isEmpty());
+        assertNotNull(springDataRepo.findById(id).orElseThrow().getArchivedAt());
     }
 
 
-    @DisplayName("deleteUserById бросает исключение для несуществующего id")
+    @DisplayName("archiveUserById бросает исключение для несуществующего id")
     @Test
-    void deleteUserById_throwsForMissingId() {
-        assertThrows(IllegalArgumentException.class, () -> repository.deleteUserById(999999L));
+    void archiveUserById_throwsForMissingId() {
+        IllegalArgumentException exp = assertThrows(IllegalArgumentException.class, () -> repository.archiveUserById(999999L));
+        assertEquals("User with id in db 999999 not found", exp.getMessage());
+    }
+
+
+    @DisplayName("Архивный юзер остаётся в БД, а не удаляется физически")
+    @Test
+    void archiveUserById_archivedUserRemainsInDatabase() {
+        var entity = springDataRepo.save(new best_quizbot.infrastructure.persistence.entity.UserEntity(555L));
+        long id = entity.getId();
+
+        repository.archiveUserById(id);
+
+        /// Строка на месте - поэтому ссылки из quiz_sessions не рвутся
+        assertTrue(springDataRepo.findById(id).isPresent());
+        assertNotNull(springDataRepo.findById(id).orElseThrow().getArchivedAt());
+        assertEquals(1, repository.getAllUsers().size());
+    }
+
+
+    @DisplayName("getUserById возвращает архивного юзера с временем архивации")
+    @Test
+    void getUserById_returnsArchivedUserWithArchivedAt() {
+        var entity = springDataRepo.save(new best_quizbot.infrastructure.persistence.entity.UserEntity(555L));
+        long id = entity.getId();
+
+        repository.archiveUserById(id);
+
+        AdminUserView found = repository.getUserById(id).orElseThrow();
+
+        /// Архивные от админа не скрываются - иначе их нельзя было бы восстановить
+        assertNotNull(found);
+        assertEquals(id, found.id());
+        assertNotNull(found.archivedAt());
+    }
+
+
+    @DisplayName("getUserById возвращает существующего неархивного юзера")
+    @Test
+    void getUserById_returnsActiveUser() {
+        var entity = springDataRepo.save(new best_quizbot.infrastructure.persistence.entity.UserEntity(555L));
+        long id = entity.getId();
+
+        AdminUserView found = repository.getUserById(id).orElseThrow();
+
+        assertNotNull(found);
+        assertEquals(id, found.id());
+        assertNull(found.archivedAt());
+    }
+
+
+    @DisplayName("getAllUsers возвращает и архивных, и активных юзеров")
+    @Test
+    void getAllUsers_includesArchivedUsers() {
+        var firstEntity = springDataRepo.save(new best_quizbot.infrastructure.persistence.entity.UserEntity(111L));
+        springDataRepo.save(new best_quizbot.infrastructure.persistence.entity.UserEntity(222L));
+
+        List<AdminUserView> beforeArchiving = repository.getAllUsers();
+        assertEquals(2, beforeArchiving.size());
+
+        repository.archiveUserById(firstEntity.getId());
+
+        List<AdminUserView> afterArchiving = repository.getAllUsers();
+
+        /// Список не сокращается: меняется только статус архивации у одного юзера
+        assertEquals(2, afterArchiving.size());
+        assertEquals(1, afterArchiving.stream().filter(v -> v.archivedAt() != null).count());
+        assertEquals(1, afterArchiving.stream().filter(v -> v.archivedAt() == null).count());
+    }
+
+
+    @DisplayName("restoreUserById снимает архивацию")
+    @Test
+    void restoreUserById_clearsArchivedAt() {
+        var entity = springDataRepo.save(new best_quizbot.infrastructure.persistence.entity.UserEntity(555L));
+        long id = entity.getId();
+
+        repository.archiveUserById(id);
+        assertNotNull(repository.getUserById(id).orElseThrow().archivedAt());
+
+        repository.restoreUserById(id);
+
+        assertNull(repository.getUserById(id).orElseThrow().archivedAt());
+    }
+
+
+    @DisplayName("restoreUserById для неизвестного id бросает IllegalArgumentException")
+    @Test
+    void restoreUserById_unknownId_throws() {
+        IllegalArgumentException exp = assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.restoreUserById(999999L)
+        );
+
+        assertEquals("User with id in db 999999 not found", exp.getMessage());
     }
 
 

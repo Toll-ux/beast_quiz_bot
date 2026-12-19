@@ -2,7 +2,7 @@ package best_quizbot.main;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import best_quizbot.application.QuizApplicationService;
+import best_quizbot.application.user.QuizApplicationService;
 import best_quizbot.domain.User;
 import best_quizbot.infrastructure.hardcoded.HardcodedQuestionRepository;
 import best_quizbot.infrastructure.hardcoded.HardcodedQuizRepository;

@@ -1,6 +1,7 @@
 package best_quizbot.application;
 
 import best_quizbot.application.port.UserRepository;
+import best_quizbot.application.user.dto.LeaderboardEntry;
 import best_quizbot.domain.User;
 
 import java.util.*;
