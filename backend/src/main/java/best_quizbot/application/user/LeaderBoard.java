@@ -1,6 +1,7 @@
-package best_quizbot.application;
+package best_quizbot.application.user;
 
 import best_quizbot.application.port.UserRepository;
+import best_quizbot.application.user.dto.LeaderboardEntry;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

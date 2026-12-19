@@ -6,7 +6,7 @@ import best_quizbot.infrastructure.persistence.entity.QuestionEntity;
 import best_quizbot.infrastructure.persistence.entity.UserEntity;
 import best_quizbot.infrastructure.persistence.entity.QuizSessionEntity;
 
-import best_quizbot.application.QuizSession;
+import best_quizbot.application.user.dto.QuizSession;
 
 import java.util.Objects;
 import java.util.function.Function;

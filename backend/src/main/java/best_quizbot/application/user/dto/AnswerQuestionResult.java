@@ -1,4 +1,4 @@
-package best_quizbot.application;
+package best_quizbot.application.user.dto;
 
 import java.util.Set;
 

@@ -1,6 +1,6 @@
 package best_quizbot.infrastructure.persistence.repository;
 
-import best_quizbot.application.QuizSession;
+import best_quizbot.application.user.dto.QuizSession;
 import best_quizbot.application.port.QuizRepository;
 import best_quizbot.domain.Question;
 import best_quizbot.domain.QuizStatus;

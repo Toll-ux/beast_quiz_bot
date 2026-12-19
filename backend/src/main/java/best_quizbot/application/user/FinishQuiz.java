@@ -1,7 +1,9 @@
-package best_quizbot.application;
+package best_quizbot.application.user;
 
 import best_quizbot.application.port.QuizRepository;
 import best_quizbot.application.port.UserRepository;
+import best_quizbot.application.user.dto.FinishQuizResult;
+import best_quizbot.application.user.dto.QuizSession;
 import best_quizbot.domain.Quiz;
 import best_quizbot.domain.User;
 

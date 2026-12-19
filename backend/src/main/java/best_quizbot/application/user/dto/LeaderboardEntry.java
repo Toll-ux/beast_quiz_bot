@@ -1,4 +1,4 @@
-package best_quizbot.application;
+package best_quizbot.application.user.dto;
 
 /** LeaderboardEntry - Контейнер для передачи данных из port 2 app 2 pres
  *

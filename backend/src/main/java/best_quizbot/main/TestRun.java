@@ -1,6 +1,10 @@
 package best_quizbot.main;
 
-import best_quizbot.application.*;
+import best_quizbot.application.user.*;
+import best_quizbot.application.user.dto.AnswerQuestionResult;
+import best_quizbot.application.user.dto.FinishQuizResult;
+import best_quizbot.application.user.dto.LeaderboardEntry;
+import best_quizbot.application.user.dto.QuestionView;
 import best_quizbot.infrastructure.hardcoded.HardcodedQuestionRepository;
 import best_quizbot.infrastructure.hardcoded.HardcodedQuizRepository;
 import best_quizbot.infrastructure.hardcoded.HardcodedUserRepository;
