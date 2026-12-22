@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class BackendStartupTest {
     @Test
     void startsAndAcceptsQuizRequests() throws Exception {
-        try (var context = SpringApplication.run(BackendApplicationStarter.class, "--server.port=0")) {
+        try (var context = SpringApplication.run(BackendApplicationStarter.class, "--server.port=0", "--spring.profiles.active=test")) {
             var questionRepo = context.getBean(SpringDataQuestionRepository.class);
             var userRepo = context.getBean(SpringDataUserRepository.class);
             var quizSessionRepo = context.getBean(SpringDataQuizRepository.class);
